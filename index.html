@@ -1326,7 +1326,587 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
 .sirius .orb-l{height:150px;width:150px;margin:36px auto 14px}
 .sirius .bd{overflow-x:hidden}
 </style>
-</head>
+<script>if (window.self !== window.top) window.parent.postMessage({ type: 'SANDBOX_DOCUMENT_START' }, '*');</script><script>
+    (function() {
+        var buffer = window.__base44_preview_native_failures;
+        if (!buffer || buffer.version !== 1 || !Array.isArray(buffer.entries)) {
+            buffer = { version: 1, entries: [], listenersInstalled: false };
+            window.__base44_preview_native_failures = buffer;
+        }
+        if (buffer.listenersInstalled) return;
+        function value(object, key) {
+            return object && typeof object[key] === 'string' ? object[key] : '';
+        }
+        function append(message) {
+            if (!message) return;
+            var normalizedMessage = String(message).slice(0, 5000);
+            for (var index = buffer.entries.length - 1; index >= 0; index--) {
+                var existing = buffer.entries[index];
+                if (existing && existing.level === 'error' && existing.message === normalizedMessage) {
+                    buffer.entries.splice(index, 1);
+                }
+            }
+            buffer.entries.push({
+                level: 'error',
+                message: normalizedMessage,
+                timestamp: Date.now()
+            });
+            if (buffer.entries.length > 100) {
+                buffer.entries.splice(0, buffer.entries.length - 100);
+            }
+        }
+        buffer.append = append;
+        function handleError(event) {
+            var target = event && event.target;
+            var tagName = value(target, 'tagName').toLowerCase() || 'window';
+            var isModule = tagName === 'script' && value(target, 'type').toLowerCase() === 'module';
+            var resourceType = isModule ? 'module' : tagName;
+            var url = value(target, 'src') || value(target, 'href') || value(event, 'filename');
+            var detail = value(event, 'message') || value(event && event.error, 'message');
+            var prefix = tagName === 'window' ? 'Native browser error' : 'Failed to load ' + resourceType;
+            append(prefix + (url ? ' ' + url : '') + (detail ? ': ' + detail : ''));
+        }
+        function rejectionReason(reason) {
+            if (typeof reason === 'string') return reason;
+            var message = value(reason, 'message');
+            if (message) return message;
+            try { return JSON.stringify(reason) || String(reason); }
+            catch (e) { return String(reason); }
+        }
+        function handleRejection(event) {
+            append('Unhandled promise rejection: ' + rejectionReason(event && event.reason));
+        }
+        function handleCspViolation(event) {
+            var blockedUri = value(event, 'blockedURI') || 'resource';
+            var directive = value(event, 'violatedDirective');
+            append('Content Security Policy blocked ' + blockedUri + (directive ? ' (' + directive + ')' : ''));
+        }
+        function overlayText(root, selector) {
+            var element = root && root.querySelector(selector);
+            return value(element, 'textContent').trim();
+        }
+        function captureViteOverlay(overlay) {
+            var root = overlay && overlay.shadowRoot;
+            var message = overlayText(root, '.message-body');
+            if (!message) return;
+            var plugin = overlayText(root, '.plugin');
+            var details = ['Vite build error: ' + (plugin ? plugin + ' ' : '') + message];
+            var file = overlayText(root, '.file');
+            var frame = overlayText(root, '.frame');
+            var stack = overlayText(root, '.stack');
+            if (file) details.push('File: ' + file);
+            if (frame) details.push(frame);
+            if (stack) details.push(stack);
+            append(details.join(String.fromCharCode(10)));
+        }
+        function captureViteOverlays(node) {
+            if (!node || node.nodeType !== 1) return;
+            if (node.matches && node.matches('vite-error-overlay')) captureViteOverlay(node);
+            if (!node.querySelectorAll) return;
+            var overlays = node.querySelectorAll('vite-error-overlay');
+            for (var index = 0; index < overlays.length; index++) captureViteOverlay(overlays[index]);
+        }
+        window.addEventListener('error', handleError, true);
+        window.addEventListener('unhandledrejection', handleRejection);
+        window.addEventListener('securitypolicyviolation', handleCspViolation);
+        if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+            captureViteOverlays(document.documentElement);
+            new MutationObserver(function(records) {
+                for (var recordIndex = 0; recordIndex < records.length; recordIndex++) {
+                    var nodes = records[recordIndex].addedNodes;
+                    for (var nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
+                        captureViteOverlays(nodes[nodeIndex]);
+                    }
+                }
+            }).observe(document.documentElement, { childList: true, subtree: true });
+        }
+        buffer.listenersInstalled = true;
+    })();
+    </script><script data-preview-data-env-pin="true">
+    (function() {
+        var KEY = 'base44_data_env';
+        var APP_API_PATH = "/api/apps/6b117e2caf559f2ec848b40d/";
+        var STORAGE_KEY = KEY + ':' + APP_API_PATH;
+        var API_ORIGINS = ["https://app.base44.com", "https://base44.app"].map(function(u) { return new URL(u).origin; });
+        var REQUEST_INIT_KEYS = [
+            'method', 'headers', 'credentials', 'mode', 'cache', 'redirect',
+            'referrer', 'referrerPolicy', 'integrity', 'keepalive', 'signal', 'priority',
+        ];
+        var env = new URLSearchParams(window.location.search).get(KEY);
+        try {
+            if (env === 'dev' || env === 'prod') sessionStorage.setItem(STORAGE_KEY, env);
+            else env = sessionStorage.getItem(STORAGE_KEY);
+        } catch (e) {}
+        if (env !== 'dev' && env !== 'prod') return;
+        function pin(url) {
+            try {
+                var u = new URL(url, window.location.href);
+                var sameOrigin = u.origin === window.location.origin;
+                if (!sameOrigin && API_ORIGINS.indexOf(u.origin) === -1) return url;
+                // The app's own server routes and TanStack server functions build
+                // their SDK client from this request, so they need the selection too.
+                var appServerPath = sameOrigin && (
+                    u.pathname.startsWith('/api/') || u.pathname.startsWith('/_serverFn/')
+                );
+                if (!appServerPath && !u.pathname.startsWith(APP_API_PATH)) return url;
+                // Privileged function/agent routes trust this app's Preview host,
+                // not a dev parameter sent to the generic SDK API origin.
+                if (u.origin !== window.location.origin && (
+                    u.pathname.startsWith(APP_API_PATH + 'functions/') ||
+                    u.pathname.startsWith(APP_API_PATH + 'agents/')
+                )) {
+                    u = new URL(u.pathname + u.search + u.hash, window.location.origin);
+                }
+                u.searchParams.set(KEY, env);
+                return u.toString();
+            } catch (e) { return url; }
+        }
+        var origFetch = window.fetch;
+        window.fetch = function(input, init) {
+            if (typeof input === 'string' || input instanceof URL) {
+                return origFetch.call(this, pin(String(input)), init);
+            }
+            if (!input || !input.url) return origFetch.call(this, input, init);
+            var pinned = pin(input.url);
+            if (pinned === input.url) return origFetch.call(this, input, init);
+            try {
+                input = new Request(input, init);
+                if (!input.keepalive || !input.body) {
+                    return origFetch.call(this, new Request(pinned, input));
+                }
+                // RequestInit exposes an existing body as a stream, which Fetch
+                // forbids with keepalive. Buffer only that case, after init overrides.
+                var self = this;
+                return input.blob().then(function(body) {
+                    var rebuilt = { body: body };
+                    REQUEST_INIT_KEYS.forEach(function(key) {
+                        if (input[key] !== undefined) rebuilt[key] = input[key];
+                    });
+                    return origFetch.call(self, new Request(pinned, rebuilt));
+                });
+            } catch (error) { return Promise.reject(error); }
+        };
+        var origOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function(method, url) {
+            arguments[1] = pin(String(url));
+            return origOpen.apply(this, arguments);
+        };
+    })();
+    </script><script defer data-preview-inject="true" data-parent-origins="https://app.base44.com https://superagent.base44.com" data-app-id="6b117e2caf559f2ec848b40d" data-preview-type="sandbox" data-rum-app-id="db50c921-10c3-4f12-bccb-950fa174b708" data-rum-client-token="pubfe8a4f2972b412b4556fd67e77f82cb4" data-dd-site="datadoghq.com" src="https://app.base44.com/builder-bridge.js?t=1796309411"></script><script>
+    (function() {
+        var IGNORE = { SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, NOSCRIPT: 1, TEMPLATE: 1 };
+        const fire = () => window.parent.postMessage({ type: 'IFRAME_CONTENT_READY' }, '*');
+        function check() {
+            var body = document.body;
+            if (!body) return false;
+            for (var idx = 0; idx < body.children.length; idx++) {
+                if (!IGNORE[body.children[idx].tagName]) return true;
+            }
+            return false;
+        }
+        function start() {
+            if (check()) { fire(); return; }
+            var observer = new MutationObserver(function() {
+                if (check()) { fire(); observer.disconnect(); }
+            });
+            observer.observe(document.documentElement, { childList: true, subtree: true });
+        }
+        if (document.body) { start(); }
+        else { document.addEventListener('DOMContentLoaded', start, { once: true }); }
+    })();
+    </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        var APP_ID = "6b117e2caf559f2ec848b40d";
+        var PREVIEW_TYPE = "sandbox";
+        var on404 = false;
+        var booted = false;
+        function detect() { return !!document.querySelector('[data-source-location^="PageNotFound:"]'); }
+        function payload() { return { app_id: APP_ID, preview_type: PREVIEW_TYPE, url_path: window.location.pathname }; }
+        function tick() {
+            var now = detect();
+            if (now && !on404) {
+                on404 = true;
+                window.parent.postMessage({ type: 'PREVIEW_PAGE_NOT_FOUND', payload: payload() }, '*');
+            } else if (!now && (on404 || !booted)) {
+                // On first tick of a fresh document, emit a cleared signal even when
+                // not currently on a 404 — the parent may have latched is404=true from
+                // a previous document at the same URL (e.g. after an iframe reload).
+                on404 = false;
+                window.parent.postMessage({ type: 'PREVIEW_PAGE_NOT_FOUND_CLEARED', payload: payload() }, '*');
+            }
+            booted = true;
+        }
+        function start() {
+            tick();
+            new MutationObserver(tick).observe(document.body, { childList: true, subtree: true });
+        }
+        if (document.body) { start(); }
+        else { document.addEventListener('DOMContentLoaded', start, { once: true }); }
+    })();
+    </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        var HEADINGS = ["Your app will appear here", "Your app starts here"];
+        var shown = false;
+        var booted = false;
+        var documentId = Math.random().toString(36).slice(2);
+        function detect() {
+            var hs = document.getElementsByTagName('h1');
+            for (var i = 0; i < hs.length; i++) {
+                if (HEADINGS.indexOf((hs[i].textContent || '').trim()) !== -1) return true;
+            }
+            return false;
+        }
+        function payload() { return { app_id: "6b117e2caf559f2ec848b40d", preview_type: "sandbox", url_path: window.location.pathname, document_id: documentId }; }
+        function tick() {
+            var now = detect();
+            if (now && !shown) {
+                shown = true;
+                window.parent.postMessage({ type: 'PREVIEW_TEMPLATE_HOME_SHOWN', payload: payload() }, '*');
+            } else if (!now && (shown || !booted)) {
+                shown = false;
+                window.parent.postMessage({ type: 'PREVIEW_TEMPLATE_HOME_CLEARED', payload: payload() }, '*');
+            }
+            booted = true;
+        }
+        function start() {
+            tick();
+            new MutationObserver(tick).observe(document.body, { childList: true, subtree: true, characterData: true });
+        }
+        if (document.body) { start(); }
+        else { document.addEventListener('DOMContentLoaded', start, { once: true }); }
+    })();
+    </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        function fire() { window.parent.postMessage({ type: 'REACT_ROOT_HAS_CHILDREN' }, '*'); }
+        function findRoot() {
+            return document.getElementById('root')
+                || document.getElementById('app')
+                || document.querySelector('[data-react-root]');
+        }
+        // One-shot: wait for DOMContentLoaded (static HTML parsed by then, so the
+        // Base44 convention <div id="root"> is either present or not coming),
+        // observe the root's childList until the first element child appears,
+        // then fire and disconnect. No tree-wide subtree observer.
+        function start() {
+            var root = findRoot();
+            if (!root) return;
+            if (root.childElementCount > 0) { fire(); return; }
+            var obs = new MutationObserver(function() {
+                if (root.childElementCount > 0) { fire(); obs.disconnect(); }
+            });
+            obs.observe(root, { childList: true });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', start, { once: true });
+        } else { start(); }
+    })();
+    </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        function postUnsupported(reason) {
+            window.parent.postMessage({
+                type: 'IFRAME_FIRST_CONTENTFUL_PAINT_UNSUPPORTED',
+                payload: { reason: reason, userAgent: navigator.userAgent }
+            }, '*');
+        }
+        if (typeof PerformanceObserver === 'undefined') {
+            postUnsupported('no_performance_observer');
+            return;
+        }
+        try {
+            var obs = new PerformanceObserver(function(list) {
+                var entries = list.getEntries();
+                for (var i = 0; i < entries.length; i++) {
+                    if (entries[i].name === 'first-contentful-paint') {
+                        obs.disconnect();
+                        window.parent.postMessage({ type: 'IFRAME_FIRST_CONTENTFUL_PAINT' }, '*');
+                        return;
+                    }
+                }
+            });
+            obs.observe({ type: 'paint', buffered: true });
+        } catch (e) {
+            postUnsupported('observe_threw:' + (e && e.name ? e.name : 'Error'));
+        }
+    })();
+    </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        var APP_ID = "6b117e2caf559f2ec848b40d";
+        var PREVIEW_TYPE = "sandbox";
+        var DEPS_PATH = '/node_modules/.vite/deps/';
+        var fired = false;
+        function isViteDep(url) {
+            return typeof url === 'string' && url.indexOf(DEPS_PATH) !== -1;
+        }
+        var confirmed = {};
+        function looksFailed(entry) {
+            // HTTP failure status (Chrome 109+).
+            if (entry.responseStatus && entry.responseStatus >= 400) return true;
+            // Aborted / blocked / network-error: request ran, nothing decoded.
+            // decodedBodySize === 0 distinguishes from cache hits (Safari has no
+            // deliveryType, so we can't rely on it to exclude cached responses).
+            return entry.transferSize === 0
+                && entry.decodedBodySize === 0
+                && entry.duration > 0
+                && entry.responseEnd > 0;
+        }
+        // WebKit has no responseStatus and zeroes every size on a cache hit, so the
+        // size heuristic alone flags every cached dep. Re-ask the server instead; a
+        // rejected HEAD proves nothing, WebKit aborts it when the frame navigates away.
+        function confirmThenReport(entry) {
+            if (confirmed[entry.name]) return;
+            confirmed[entry.name] = true;
+            fetch(entry.name, { method: 'HEAD', cache: 'no-store' }).then(function(res) {
+                var type = res.headers.get('content-type') || '';
+                if (res.status >= 400 || type.indexOf('text/html') !== -1) report(entry, res.status);
+            }, function() {});
+        }
+        function report(entry, confirmedStatus) {
+            if (fired) return;
+            fired = true;
+            var nativeBuffer = window.__base44_preview_native_failures;
+            if (nativeBuffer && typeof nativeBuffer.append === 'function') {
+                nativeBuffer.append('Failed to load module ' + entry.name);
+            }
+            window.parent.postMessage({
+                type: 'SANDBOX_VITE_DEPS_404',
+                payload: {
+                    app_id: APP_ID,
+                    preview_type: PREVIEW_TYPE,
+                    url: entry.name,
+                    initiator_type: entry.initiatorType,
+                    response_status: entry.responseStatus || confirmedStatus
+                }
+            }, '*');
+        }
+        new PerformanceObserver(function(list) {
+            if (fired) return;
+            var entries = list.getEntries();
+            for (var i = 0; i < entries.length; i++) {
+                if (isViteDep(entries[i].name) && looksFailed(entries[i])) {
+                    if ('responseStatus' in entries[i]) {
+                        report(entries[i]);
+                        return;
+                    }
+                    confirmThenReport(entries[i]);
+                }
+            }
+        }).observe({ type: 'resource', buffered: true });
+    })();
+    </script><script>
+    (function() {
+        if (typeof PerformanceObserver === 'undefined') return;
+        var reported = {};
+        // Only the app's own module trees may put an error over the preview. A page
+        // can load an optional classic script (analytics, a widget) that fails while
+        // the app renders perfectly well; that must not read as broken app code.
+        // Recording is deliberately wider than reporting — the console buffer keeps
+        // every failed module for diagnostics.
+        function isAppModule(path) {
+            return path.indexOf('/src/') === 0 || path.indexOf('/base44/') === 0;
+        }
+        function modulePath(url) {
+            try {
+                var path = new URL(url, window.location.href).pathname;
+                // The bridge probes this standard SDK path opportunistically;
+                // legacy/custom apps are allowed not to provide it.
+                if (path === '/src/api/base44Client.js') return '';
+                if (path.indexOf('/node_modules/.vite/deps/') !== -1) return '';
+                return /[.](?:[cm]?[jt]sx?)$/i.test(path) ? path : '';
+            } catch (e) {
+                return '';
+            }
+        }
+        new PerformanceObserver(function(list) {
+            var entries = list.getEntries();
+            for (var index = 0; index < entries.length; index++) {
+                var entry = entries[index];
+                if (entry.initiatorType !== 'script') continue;
+                var status = entry.responseStatus;
+                if (!status) continue;
+                var path = modulePath(entry.name);
+                if (!path) continue;
+                if (status < 400) {
+                    // Recovered (an HMR fix re-requests it). Forget it, or breaking the
+                    // same path again later this document would be silently suppressed.
+                    delete reported[path];
+                    continue;
+                }
+                var message = status === 404
+                    ? 'Module not found: ' + path
+                    : 'Module failed to load (' + status + '): ' + path;
+                var buffer = window.__base44_preview_native_failures;
+                if (buffer && typeof buffer.append === 'function') buffer.append(message);
+                if (!isAppModule(path) || reported[path] || window.self === window.top) continue;
+                reported[path] = true;
+                window.parent.postMessage({
+                    type: 'SANDBOX_MODULE_LOAD_FAILED',
+                    payload: { path: path, status: status, message: message }
+                }, '*');
+            }
+        }).observe({ type: 'resource', buffered: true });
+    })();
+    </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return;
+        var DEPS_PATH = '/node_modules/.vite/deps/';
+        var QUIESCENCE_MS = 1500;
+        var POLL_MS = 500;
+        var fired = false;
+        var intervalId = setInterval(function() {
+            if (fired) return;
+            var entries = performance.getEntriesByType('resource');
+            var lastDepEnd = 0;
+            for (var i = 0; i < entries.length; i++) {
+                if (entries[i].name.indexOf(DEPS_PATH) === -1) continue;
+                if (entries[i].responseEnd > lastDepEnd) lastDepEnd = entries[i].responseEnd;
+            }
+            if (lastDepEnd === 0) return;
+            if (performance.now() - lastDepEnd >= QUIESCENCE_MS) {
+                fired = true;
+                clearInterval(intervalId);
+                window.parent.postMessage({ type: 'IFRAME_VITE_DEPS_SETTLED' }, '*');
+            }
+        }, POLL_MS);
+    })();
+    </script><script>
+        window.__base44_sdk_attach = import("/src/api/base44Client.js").then(({ base44 }) => {
+            if (base44) {
+                Object.defineProperty(window, "base44_sdk", {
+                    value: base44,
+                    writable: false,
+                    configurable: true
+                });
+            }
+        }).catch((e) => {
+            // Some legacy/custom apps may not have the standard client module.
+            // Leave window.base44_sdk undefined; PreviewLens can fall back to UI/network checks.
+            window.parent.postMessage({ type: "PREVIEW_LENS_SDK_ATTACH_FAILED", error: String(e) }, "*");
+        });
+        </script><script type="module">
+        try {
+            const { createHotContext } = await import("/@vite/client");
+            const hot = createHotContext("/__builder-bridge-hmr");
+            const previewFEVersion = Number(new URLSearchParams(window.location.search).get("previewFE_version")) || 0;
+        
+            let wsOpenedAt = 0;
+            hot.on("vite:ws:connect", () => {
+                wsOpenedAt = Date.now();
+                window.parent.postMessage({ type: "SANDBOX_WS_CONNECT" }, "*");
+            });
+            hot.on("vite:ws:disconnect", () => {
+                let sw = null;
+                try { sw = navigator.serviceWorker; } catch (e) {}  // SecurityError where storage is denied
+                const staleClient = Date.now() - wsOpenedAt < 1000 && !!(sw && sw.controller);
+                window.parent.postMessage({ type: "SANDBOX_WS_DISCONNECT", payload: { stale_client: staleClient } }, "*");
+                if (!staleClient) return;
+                // Vite awaits this before it reloads, so the reload fetches fresh modules.
+                return Promise.race([
+                    Promise.all([
+                        sw.getRegistrations().then((regs) => Promise.all(regs.map((reg) => reg.unregister()))),
+                        caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))),
+                    ]),
+                    new Promise((resolve) => setTimeout(resolve, 2000)),
+                ]).catch(() => {});
+            });
+    
+            hot.on("vite:error", (payload) => {
+                const err = payload && payload.err && typeof payload.err === "object" ? payload.err : {};
+                const message = typeof err.message === "string" ? err.message : "Unknown build error";
+                const plugin = typeof err.plugin === "string" ? `[plugin:${err.plugin}] ` : "";
+                const details = [`Vite build error: ${plugin}${message}`];
+                const loc = err.loc && typeof err.loc === "object" ? err.loc : null;
+                let file = loc && typeof loc.file === "string"
+                    ? loc.file
+                    : (typeof err.id === "string" ? err.id : "");
+                if (file) {
+                    file = file.split("?")[0];
+                    if (loc && Number.isFinite(loc.line) && Number.isFinite(loc.column)) {
+                        file += `:${loc.line}:${loc.column}`;
+                    }
+                    details.push(`File: ${file}`);
+                }
+                if (typeof err.frame === "string" && err.frame.trim()) details.push(err.frame.trim());
+                if (typeof err.stack === "string" && err.stack.trim()) details.push(err.stack.trim());
+
+                const nativeBuffer = window.__base44_preview_native_failures;
+                if (!nativeBuffer || typeof nativeBuffer.append !== "function") return;
+                nativeBuffer.append(details.join(String.fromCharCode(10)));
+            });
+    
+            let hotUpdateStartedAt = 0;
+            hot.on("vite:beforeUpdate", () => { hotUpdateStartedAt = performance.now(); });
+            hot.on("vite:afterUpdate", () => {
+                const startedAt = hotUpdateStartedAt;
+                requestAnimationFrame(() => {
+                    window.parent.postMessage({ type: "SANDBOX_HOT_UPDATE_PAINTED", duration_ms: performance.now() - startedAt }, "*");
+                });
+            });
+    
+            hot.on("vite:beforeFullReload", (reload) => {
+                window.parent.postMessage({ type: "sandbox:beforeFullReload", payload: {
+                    path: reload?.path ?? null,
+                    triggered_by: reload?.triggeredBy ?? null,
+                    ms_since_ws_connect: wsOpenedAt ? Date.now() - wsOpenedAt : null,  // ~0 = Vite's reload held while no page was connected
+                    page_age_ms: Math.round(performance.now()),
+                } }, "*");
+                if (previewFEVersion > 0) return new Promise(() => {});
+            });
+    
+        } catch (e) {
+            window.parent.postMessage({ type: "SANDBOX_WS_ATTACH_FAILED", error: String(e) }, "*");
+        }
+        </script><script>
+        (function() {
+            var INTERVAL_MS = 30 * 60 * 1000;
+            var PROBE_MS = 15 * 1000;
+            var last = Date.now();
+            function renew() {
+                last = Date.now();
+                fetch("/base44-preview-session", {
+                    credentials: 'same-origin', cache: 'no-store', headers: {"x-base44-preview-keepalive": "1"}
+                }).then(function(r) {
+                    if ((r.status === 401 || r.status === 403) && window.self !== window.top) window.parent.postMessage({ type: "preview:requestRefresh" }, '*');
+                }).catch(function() {});
+            }
+            setInterval(renew, INTERVAL_MS);
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible' && Date.now() - last >= INTERVAL_MS) renew();
+            });
+            // A refused module is an opaque load error (WebKit has no responseStatus), and a grant keyed on IP+UA
+            // ends mid-page when the client's IP changes, so ask whether the session is still there.
+            var pending = 0;
+            function probe() {
+                var wait = last + PROBE_MS - Date.now();
+                if (wait <= 0) renew();
+                else if (!pending) pending = setTimeout(function() { pending = 0; renew(); }, wait);
+            }
+            window.addEventListener('error', probe, true);
+            window.addEventListener('unhandledrejection', probe);
+        })();
+        </script><script>
+    (function() {
+        if (window.self === window.top) return;
+        var lastUrl = window.location.href;
+        function notify() {
+            var url = window.location.href;
+            if (url === lastUrl) return;
+            lastUrl = url;
+            window.parent.postMessage({ type: 'APP_CHANGED_URL', url: url }, '*');
+        }
+        var origPush = history.pushState.bind(history);
+        history.pushState = function() { origPush.apply(history, arguments); notify(); };
+        var origReplace = history.replaceState.bind(history);
+        history.replaceState = function() { origReplace.apply(history, arguments); notify(); };
+        window.addEventListener('popstate', notify);
+        window.parent.postMessage({ type: 'APP_CHANGED_URL', url: window.location.href }, '*');
+    })();
+    </script></head>
 <body>
 <div aria-hidden="true" class="mesh"></div>
 <div aria-hidden="true" class="floor"></div>
@@ -1340,7 +1920,7 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
 <aside class="rail" id="rail">
 <div class="brand">
 <div class="mark" id="brandOrb"></div>
-<div><b>MODESK</b><span>NEXUS · OS 5.0</span></div>
+<div><b>MODESK</b><span>NEXUS · OS 5.4</span></div>
 </div>
 <nav class="nav" id="nav"></nav>
 <div class="unit">
@@ -6914,9 +7494,184 @@ html body .rx-det .rx-x:hover { border-color: var(--term-highlight) !important; 
 .sirius .hello .nx-tag{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:99px;font-size:11px;letter-spacing:.08em;color:#fff;background:rgb(var(--accent-rgb)/.16);border:1px solid rgb(var(--accent-rgb)/.35)}
 @keyframes nxBlink{50%{opacity:.35;transform:scale(.8)}}
 </style>
+<style id="nexus-v52">
+/* ============================================================
+   MODESK NEXUS · v5.2 — refinamento visual (apenas aparência)
+   Nenhuma função, fluxo ou comando é alterado por esta camada.
+   ============================================================ */
+:root{
+  --bg:#04060A; --surface:#080B12; --surface-2:#0C1018;
+  --line:rgba(148,163,184,.085);
+  --ink:#E9EDF6; --dim:#6C7488; --white:#FAFCFF;
+  --nx-hair:rgba(255,255,255,.055);
+  --nx-glass:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.005));
+  --nx-edge:linear-gradient(152deg,rgba(255,255,255,.17),rgba(255,255,255,.045) 34%,rgba(255,255,255,0) 60%,rgb(var(--accent-rgb)/.24));
+  --nx-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 28px 64px -38px rgba(0,0,0,.92),0 3px 12px -8px rgba(0,0,0,.7);
+  --radius:20px;
+}
+body{
+  background:
+    radial-gradient(1200px 680px at 4% -14%,rgb(var(--accent-rgb)/.065),transparent 62%),
+    radial-gradient(980px 620px at 102% -10%,rgb(var(--violet-rgb)/.07),transparent 64%),
+    radial-gradient(1100px 820px at 52% 118%,rgba(16,185,129,.04),transparent 66%),
+    linear-gradient(180deg,#05070C,#04060A 55%,#030508) !important;
+  background-attachment:fixed !important;
+  letter-spacing:-.006em;text-rendering:optimizeLegibility;
+}
+h1,h2,h3{letter-spacing:-.032em}
+::selection{background:rgb(var(--accent-rgb)/.28);color:#fff}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(148,163,184,.16) !important;border:2px solid transparent !important;background-clip:content-box !important;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.3) !important;background-clip:content-box !important}
+:focus-visible{outline:2px solid rgb(var(--accent-rgb)/.85);outline-offset:3px}
+
+/* ---- rail ---- */
+.nav-g>p{letter-spacing:.26em !important;color:#4C566B !important}
+.nav-i{font-weight:500 !important;letter-spacing:-.008em}
+.nav-i svg{opacity:.6 !important}
+.nav-i:hover svg,.nav-i.on svg{opacity:1 !important}
+.nav-i.on{background:linear-gradient(90deg,rgb(var(--accent-rgb)/.13),rgb(var(--violet-rgb)/.04) 62%,transparent) !important;
+  box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb)/.16) !important}
+.nav-i em{background:rgba(255,255,255,.04) !important;color:#79839A !important;font-size:9px !important}
+.unit{border-color:var(--nx-hair) !important;background:var(--nx-glass) !important;border-radius:16px !important}
+.unit p{letter-spacing:.24em !important}
+.brand span{letter-spacing:.3em !important;color:#4F5A6E !important}
+
+/* ---- topbar ---- */
+.topbar{height:58px !important;border-radius:18px !important;border-color:var(--nx-hair) !important;
+  background:linear-gradient(180deg,rgba(6,9,14,.82),rgba(5,7,11,.55)) !important}
+.crumbs{letter-spacing:.02em}
+.top-clock{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.top-status{font-family:var(--font-mono);font-size:9px !important;letter-spacing:.14em !important;text-transform:uppercase;color:#5F6A7E !important}
+.avatar{border-radius:12px !important;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset,0 8px 20px -12px rgb(var(--accent-rgb)/.9) !important}
+.nx-op{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-family:var(--font-mono);
+  font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#6E7A8F;margin-right:2px}
+.nx-op b{font-family:var(--font-body);font-size:12.5px;font-weight:500;letter-spacing:-.012em;text-transform:none;color:#fff}
+@media(max-width:1180px){.nx-op{display:none}}
+
+/* ---- superfícies ---- */
+.card,.stat,.pcard,.icard,.gx-box{
+  background-image:var(--nx-glass),linear-gradient(180deg,rgba(12,16,24,.94),rgba(6,9,14,.96)) !important;
+  box-shadow:var(--nx-shadow) !important;border-radius:22px !important}
+.card::before,.stat::before,.pcard::before,.icard::before{background:var(--nx-edge) !important;opacity:.5 !important}
+.card:hover::before,.stat:hover::before,.pcard:hover::before,.icard:hover::before{opacity:.9 !important}
+.card-h{padding-bottom:13px;margin-bottom:15px !important;border-bottom:1px solid var(--nx-hair) !important}
+.card-h h3,.card h3{font-size:15px !important;letter-spacing:-.024em !important}
+.card-h p,.eyebrow,label.lb{letter-spacing:.24em !important}
+.stat p{letter-spacing:.24em !important;color:#5C6679 !important}
+.stat b{font-weight:600 !important;letter-spacing:-.05em !important}
+.stat span{color:#7B869A !important}
+
+/* ---- hero ---- */
+.stage{border-radius:26px !important;border-color:var(--nx-hair) !important;
+  box-shadow:0 50px 110px -70px #000,inset 0 1px 0 rgba(255,255,255,.055) !important}
+.stage::after{background:linear-gradient(90deg,rgba(4,6,10,.86),rgba(4,6,10,.24) 48%,transparent 72%),linear-gradient(0deg,rgba(3,5,8,.75),transparent 44%) !important}
+.stage .title h2{letter-spacing:-.055em !important;font-weight:600 !important}
+.stage .title>p:last-child{color:#7C8698 !important;font-size:11.5px !important}
+.chipstat{border-radius:14px !important;border-color:rgba(255,255,255,.08) !important;background:rgba(9,12,17,.6) !important}
+
+/* ---- cabeçalho de página ---- */
+.ph{border-bottom:1px solid var(--nx-hair) !important}
+.ph h1{letter-spacing:-.055em !important;font-weight:600 !important;text-wrap:balance}
+.ph p{color:#8B94A7 !important;line-height:1.65}
+.ph .eyebrow{background:rgb(var(--accent-rgb)/.07) !important;border-color:rgb(var(--accent-rgb)/.22) !important}
+
+/* ---- controles ---- */
+.btn{border-radius:12px !important;font-weight:500 !important;transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s,border-color .18s,box-shadow .18s !important}
+.btn:not(.primary):not(.danger){background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015)) !important;
+  border-color:rgba(255,255,255,.075) !important}
+.btn:not(.primary):not(.danger):hover{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.035)) !important;
+  border-color:rgba(255,255,255,.16) !important}
+.btn.primary{background:linear-gradient(135deg,rgb(var(--accent-rgb)),var(--accent-2)) !important;color:var(--on-accent,#05060A) !important;
+  box-shadow:0 16px 36px -18px rgb(var(--accent-rgb)/.95),inset 0 1px 0 rgba(255,255,255,.45) !important}
+.btn.primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.icon-btn{border-radius:11px !important;border-color:var(--nx-hair) !important;background:rgba(255,255,255,.022) !important}
+.icon-btn:hover{background:rgba(255,255,255,.07) !important;color:#fff !important}
+.field,.inp{border-color:rgba(255,255,255,.075) !important;background:rgba(255,255,255,.022) !important;border-radius:12px !important}
+.inp{color:#fff !important}
+.pill,.badge{border-color:rgba(255,255,255,.075) !important;background:rgba(255,255,255,.03) !important}
+.chip{border-radius:99px !important;border-color:rgba(255,255,255,.075) !important}
+.chip.on{background:rgb(var(--accent-rgb)/.14) !important;border-color:rgb(var(--accent-rgb)/.42) !important;color:#fff !important}
+.tabs button.on{background:rgb(var(--accent-rgb)/.14) !important;box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb)/.32) !important}
+
+/* ---- tabelas ---- */
+.tw{border-radius:18px !important;border-color:var(--nx-hair) !important;background:rgba(6,9,14,.5) !important}
+thead th{background:rgba(7,10,16,.94) !important;backdrop-filter:blur(14px);color:#5B6578 !important;
+  font-size:8.5px !important;letter-spacing:.2em !important;border-bottom:1px solid var(--nx-hair) !important}
+tbody td{border-bottom:1px solid rgba(148,163,184,.06) !important;color:#C2CBD9 !important;font-size:12.8px !important}
+tbody td b{color:#fff !important;font-weight:500}
+tbody tr:hover{background:linear-gradient(90deg,rgb(var(--accent-rgb)/.055),rgba(255,255,255,.012)) !important}
+
+/* ---- linhas / feed ---- */
+.row{border-color:var(--nx-hair) !important;background:rgba(255,255,255,.016) !important;border-radius:14px !important}
+.row:hover{background:rgba(255,255,255,.045) !important;border-color:rgba(255,255,255,.13) !important}
+.row .av{border-radius:10px !important}
+
+/* ---- SIRIUS ---- */
+.sirius{background:rgba(2,4,7,.8) !important;backdrop-filter:blur(10px) saturate(120%) !important}
+.sirius .box{border-radius:26px !important;border:1px solid var(--nx-hair) !important;
+  background:radial-gradient(120% 80% at 50% -18%,rgb(var(--accent-rgb)/.1),transparent 62%),linear-gradient(180deg,#0A0E15,#05070B) !important;
+  box-shadow:0 70px 160px -60px #000,0 0 0 1px rgba(255,255,255,.04),inset 0 1px 0 rgba(255,255,255,.05) !important}
+.sirius header{padding:15px 18px !important;gap:12px !important;background:rgba(255,255,255,.012) !important;border-color:var(--nx-hair) !important}
+.sirius header .eyebrow{letter-spacing:.18em !important;font-size:8.5px !important;color:#5E6A80 !important;text-transform:uppercase}
+.sirius .hello h2{font-size:23px !important;letter-spacing:-.04em !important;line-height:1.12 !important;font-weight:600 !important}
+.sirius .hello p{font-size:12.8px !important;line-height:1.72 !important;color:#8A93A6 !important;margin-top:10px !important}
+.sugg{gap:8px !important;margin-top:16px !important}
+.sugg button{border-radius:14px !important;padding:12px 13px !important;border-color:var(--nx-hair) !important;
+  background:rgba(255,255,255,.018) !important;transition:transform .18s,border-color .18s,background .18s !important}
+.sugg button:hover{background:rgb(var(--accent-rgb)/.09) !important;border-color:rgb(var(--accent-rgb)/.32) !important;transform:translateY(-1px)}
+.msg{gap:10px !important}
+.msg .bub{border-radius:16px !important;border:1px solid rgba(255,255,255,.065) !important;
+  background:rgba(255,255,255,.026) !important;padding:12px 15px !important;font-size:13px !important;line-height:1.65 !important}
+.msg.me .bub{background:rgb(var(--accent-rgb)/.09) !important;border-color:rgb(var(--accent-rgb)/.2) !important;color:#EAF7FF !important}
+.msg .who{border-radius:9px !important;font-size:8px !important;letter-spacing:.1em !important}
+.msg.ai .who{box-shadow:0 0 18px -6px rgb(var(--accent-rgb)/.9)}
+.sirius form{padding:14px 16px !important;border-color:var(--nx-hair) !important;background:rgba(255,255,255,.012) !important}
+.sirius input{border-radius:14px !important;background:rgba(255,255,255,.03) !important;border-color:rgba(255,255,255,.08) !important}
+.sirius input:focus{border-color:rgb(var(--accent-rgb)/.45) !important;box-shadow:0 0 0 4px rgb(var(--accent-rgb)/.07) !important}
+.sirius form button{border-radius:14px !important;background:linear-gradient(135deg,rgb(var(--accent-rgb)),var(--accent-2)) !important;
+  color:var(--on-accent,#05060A) !important;box-shadow:0 12px 26px -14px rgb(var(--accent-rgb)/.9) !important}
+.fab{border-radius:99px !important;border-color:rgb(var(--accent-rgb)/.35) !important;
+  box-shadow:0 22px 50px -22px rgb(var(--accent-rgb)/.7),inset 0 1px 0 rgba(255,255,255,.08) !important}
+
+/* ---- painéis ---- */
+.sheet .pn{border-radius:24px 0 0 24px !important;background:linear-gradient(180deg,#0A0E15,#05070B) !important}
+.pal .box{border-radius:20px !important}
+.toast{border-radius:14px !important;border-color:rgba(255,255,255,.08) !important;background:rgba(9,12,18,.9) !important;backdrop-filter:blur(20px)}
+
+/* ---- entrada de página ---- */
+#view>*{animation:nx52in .55s cubic-bezier(.16,1,.3,1) both}
+#view>*:nth-child(1){animation-delay:0ms}
+#view>*:nth-child(2){animation-delay:60ms}
+#view>*:nth-child(3){animation-delay:110ms}
+#view>*:nth-child(4){animation-delay:150ms}
+#view>*:nth-child(n+5){animation-delay:180ms}
+@keyframes nx52in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ---- responsivo ---- */
+@media(max-width:900px){
+  .rail{left:0 !important;top:0 !important;bottom:0 !important;border-radius:0 24px 24px 0 !important;
+    border-left:0 !important;box-shadow:40px 0 80px -40px #000 !important}
+  .topbar{margin:8px 10px 0 !important;height:54px !important;border-radius:16px !important}
+  #view{padding:20px 16px 104px !important}
+  .ph h1{font-size:clamp(1.7rem,7vw,2.2rem) !important}
+  .tabbar{background:rgba(4,6,10,.94) !important;border-top:1px solid var(--nx-hair) !important;backdrop-filter:blur(22px) !important}
+  .tabbar button.on{color:var(--accent-2) !important}
+  .sirius .box{border-radius:22px !important;max-height:92vh !important}
+  .fab{bottom:76px !important}
+}
+@media(max-width:520px){
+  .sirius .hello h2{font-size:20px !important}
+  .card,.stat{border-radius:20px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  #view>*{animation:none !important}
+  .sugg button:hover,.btn.primary:hover{transform:none !important}
+}
+</style>
+
 <script id="sirius-pro">(function(){
-var NOME='Márcio';
-try{localStorage.setItem('nexus.user.nome',NOME)}catch(e){}
+var NOME=(function(){try{var v=localStorage.getItem('nexus.user.nome');return (v&&v.trim())||'Márcio'}catch(e){return 'Márcio'}})();
 /* ---------- Saudação contextual ---------- */
 function pascoa(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da);}
 function addD(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
@@ -7087,6 +7842,230 @@ $$('[data-core]').forEach(function(c){var n=c.cloneNode(false);c.parentNode.repl
 $$('[data-sirius]').forEach(swap);
 mountCores();
 new MutationObserver(greetDash).observe(document.getElementById('view')||document.body,{childList:true});
+})();</script>
+<script id="nexus-v52-js">(function(){
+/* ============================================================
+   MODESK NEXUS · v5.2 — SIRIUS fala pelo seu nome
+   Camada aditiva: não altera funções, fluxos nem comandos existentes.
+   ============================================================ */
+var K='nexus.user.nome', DEF='Márcio';
+function get(){try{var v=localStorage.getItem(K);return (v&&v.trim())||DEF}catch(e){return DEF}}
+function set(v){v=String(v||'').trim().replace(/\s+/g,' ').slice(0,28);if(!v)return get();
+  try{localStorage.setItem(K,v)}catch(e){}paint();return v}
+function first(n){return (n||'').trim().split(' ')[0]||DEF}
+function initials(n){var p=(n||'').trim().split(' ');return ((p[0]||'')[0]||'')+((p[1]||'')[0]||'')}
+function esc52(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function period(){var h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
+
+window.nxNome=get; window.nxSetNome=set;
+
+/* ---------- pinta o nome na interface ---------- */
+function paint(){
+  var n=get(), f=first(n);
+  var av=document.querySelector('.topbar .avatar');
+  if(av){av.textContent=(initials(n)||'NX').toUpperCase();av.title=n;av.setAttribute('aria-label','Operador '+n)}
+  if(av){
+    var op=document.getElementById('nxOp');
+    if(!op){op=document.createElement('span');op.id='nxOp';op.className='nx-op';av.parentNode.insertBefore(op,av);}
+    var html=period()+', <b>'+esc52(f)+'</b>';
+    if(op.innerHTML!==html)op.innerHTML=html;
+  }
+  var eb=document.querySelector('#sirius header .eyebrow');
+  if(eb&&eb.textContent.indexOf(f)<0)eb.textContent='assistente de '+f;
+  var inp=document.getElementById('siriusInput');
+  if(inp&&inp.placeholder!=='Pergunte ao SIRIUS, '+f+'…')inp.placeholder='Pergunte ao SIRIUS, '+f+'…';
+}
+
+/* ---------- toda resposta do SIRIUS traz seu nome ---------- */
+var _ans=window.siriusAnswer;
+if(typeof _ans==='function'){
+  window.siriusAnswer=function(q){
+    var r=_ans.apply(this,arguments), n=first(get());
+    if(!r||typeof r.text!=='string'||!r.text)return r;
+    if(r.text.indexOf(n)>=0)return r;
+    if(r.text.indexOf('SIRIUS')===0)return r;
+    r.text=n+', '+r.text.charAt(0).toLowerCase()+r.text.slice(1);
+    return r;
+  };
+}
+
+/* ---------- comando /nome (novo, opcional) ---------- */
+var _send=window.sendSirius;
+if(typeof _send==='function'){
+  window.sendSirius=function(text){
+    var raw=String(text||'').trim(), m=raw.match(/^\/nome(?:\s+(.+))?$/i);
+    if(m){
+      var th=document.getElementById('thread');
+      if(!m[1]){
+        if(th){th.insertAdjacentHTML('beforeend',msgHTML('ai','Meu nome para você hoje é '+esc52(get())+'. Para trocar, escreva /nome e o seu nome.'));th.lastElementChild.scrollIntoView({block:'nearest'});}
+        var i0=document.getElementById('siriusInput');if(i0)i0.value='';
+        return;
+      }
+      var nv=set(m[1]);
+      if(th){
+        th.insertAdjacentHTML('beforeend',msgHTML('me',raw));
+        th.insertAdjacentHTML('beforeend',msgHTML('ai','Pronto, '+esc52(first(nv))+'. A partir de agora falo com você pelo seu nome — em todo o NEXUS.'));
+        th.lastElementChild.scrollIntoView({block:'nearest'});
+      }
+      var i1=document.getElementById('siriusInput');if(i1)i1.value='';
+      paint();
+      try{toast('Nome do operador atualizado.','ok')}catch(e){}
+      return;
+    }
+    return _send.apply(this,arguments);
+  };
+}
+
+/* ---------- saudação sempre atualizada ao abrir ---------- */
+var _open=window.openSirius;
+if(typeof _open==='function'){
+  window.openSirius=function(){
+    var r=_open.apply(this,arguments);
+    try{
+      var g=window.nxSaudacao&&window.nxSaudacao();
+      var h=document.querySelector('#siriusBody .hello');
+      if(g&&h){
+        var h2=h.querySelector('h2'), p=h.querySelector('p');
+        if(h2)h2.textContent=g.t;
+        if(p)p.textContent=g.sub+' Leio chamados, compras, agenda, patrimônio e infraestrutura.';
+        var tag=h.querySelector('.nx-tag');
+        if(g.tag){if(tag)tag.textContent=g.tag;else if(h2)h2.insertAdjacentHTML('afterend','<span class="nx-tag">'+esc52(g.tag)+'</span>');}
+        else if(tag)tag.remove();
+      }
+    }catch(e){}
+    paint();
+    return r;
+  };
+}
+
+/* ---------- mantém o nome após qualquer redesenho ---------- */
+paint();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint);
+try{new MutationObserver(paint).observe(document.querySelector('.topbar')||document.body,{childList:true});}catch(e){}
+setInterval(paint,4000);
+})();</script>
+
+<style id="nexus-v53-css">
+/* ============================================================
+   MODESK NEXUS · v5.3 — barra superior enxuta
+   Status, relógio e saudação saem do topo e passam para o rodapé
+   da barra lateral. Nenhuma função, fluxo ou comando é alterado.
+   ============================================================ */
+.topbar{height:46px !important;top:8px !important;margin:8px 14px 0 !important;
+  padding:0 10px !important;gap:7px !important;border-radius:14px !important;
+  background:linear-gradient(180deg,rgba(6,9,14,.9),rgba(5,7,11,.68)) !important}
+.topbar .crumbs{font-size:11.5px !important;gap:7px !important}
+.topbar .crumbs b{font-size:11.5px !important}
+.topbar .top-status,.topbar .top-clock,.topbar .nx-op{display:none !important}
+.topbar #btnPal,.topbar #btnImport{width:32px !important;min-width:32px !important;height:32px !important;
+  min-height:32px !important;padding:0 !important;justify-content:center !important;border-radius:10px !important}
+.topbar #btnPal>span,.topbar #btnImport>span{display:none !important}
+.topbar .icon-btn{width:32px !important;height:32px !important;border-radius:10px !important}
+.topbar .icon-btn svg,.topbar #btnPal svg,.topbar #btnImport svg{width:15px !important;height:15px !important}
+.topbar .avatar{width:29px !important;height:29px !important;font-size:10px !important;border-radius:9px !important}
+
+/* ---- o rodapé da lateral recebe as informações ---- */
+.unit::after{display:none !important}
+.nx-meta{margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:7px}
+.nx-meta .nx-meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.unit .top-clock{display:inline !important;min-width:0 !important;text-align:left !important;
+  font-family:var(--font-mono) !important;font-size:12px !important;letter-spacing:.09em !important;color:#fff !important}
+.unit .top-status{display:inline-flex !important;align-items:center !important;gap:5px !important;
+  margin:0 !important;padding:0 !important;border:0 !important;
+  font-family:var(--font-mono) !important;font-size:8px !important;letter-spacing:.13em !important;color:#6E7A8F !important}
+.unit .top-status i{width:4px !important;height:4px !important;box-shadow:0 0 8px rgba(110,231,168,.75) !important}
+.unit .nx-op{display:inline-flex !important;margin:0 !important;font-size:8.5px !important;letter-spacing:.16em !important;
+  color:#5E6A80 !important;overflow:hidden;text-overflow:ellipsis}
+.unit .nx-op b{font-size:11.5px !important;color:#DCE4F0 !important}
+
+@media(max-width:900px){
+  .topbar{height:44px !important;margin:6px 8px 0 !important;padding:0 8px !important;border-radius:13px !important}
+  #view{padding-top:16px !important}
+}
+</style>
+<script id="nexus-v53-js">(function(){
+/* ============================================================
+   MODESK NEXUS · v5.3 — realoca status, relógio e saudação
+   Move os próprios nós existentes (sem duplicar) para o rodapé da
+   lateral, então tudo continua sendo atualizado pelo script original.
+   ============================================================ */
+function place(){
+  var unit=document.querySelector('.rail .unit');
+  if(!unit||unit.querySelector('.nx-meta'))return;
+  var clock=document.getElementById('clock');
+  var status=document.querySelector('.topbar .top-status')||document.querySelector('.top-status');
+  var greet=document.getElementById('nxOp');
+  if(!clock&&!status&&!greet)return;
+  var meta=document.createElement('div');meta.className='nx-meta';
+  var row=document.createElement('div');row.className='nx-meta-row';
+  if(clock)row.appendChild(clock);
+  if(status)row.appendChild(status);
+  if(row.children.length)meta.appendChild(row);
+  if(greet)meta.appendChild(greet);
+  unit.appendChild(meta);
+  var pal=document.getElementById('btnPal');if(pal)pal.title='Buscar · Cmd+K';
+  var imp=document.getElementById('btnImport');if(imp)imp.title='Importar dados';
+}
+place();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);
+setTimeout(place,700);
+})();</script>
+
+
+<style id="nexus-v54-css">
+/* ============================================================
+   MODESK NEXUS · v5.4 — a barra superior sai do topo
+   As ações (buscar, alertas, importar, avatar) passam para um
+   bloco compacto no alto da barra lateral. Nada é perdido: os
+   mesmos botões, atalhos e fluxos continuam funcionando.
+   ============================================================ */
+.rail>.topbar{flex:0 0 auto !important;align-items:center !important;position:static !important;top:auto !important;left:auto !important;right:auto !important;
+  margin:0 !important;height:auto !important;min-height:0 !important;padding:6px !important;gap:6px !important;
+  border-radius:14px !important;border:1px solid var(--nx-hair) !important;box-shadow:none !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)) !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  justify-content:flex-start !important;width:100% !important;z-index:auto !important;min-height:44px !important}
+.rail>.topbar .crumbs,.rail>.topbar .grow{display:none !important}
+.rail>.topbar #btnPal,.rail>.topbar #btnImport,.rail>.topbar .icon-btn{
+  width:30px !important;min-width:30px !important;height:30px !important;min-height:30px !important;
+  padding:0 !important;border-radius:10px !important;justify-content:center !important}
+.rail>.topbar #btnPal>span:first-of-type,.rail>.topbar #btnPal>span:last-of-type,
+.rail>.topbar #btnImport>span{display:none !important}
+.rail>.topbar .icon-btn svg,.rail>.topbar #btnPal svg,.rail>.topbar #btnImport svg{width:15px !important;height:15px !important}
+.rail>.topbar .avatar{width:30px !important;height:30px !important;font-size:10px !important;
+  border-radius:9px !important;margin-left:auto !important}
+.rail>.topbar .btn.primary{box-shadow:0 10px 24px -14px rgb(var(--accent-rgb)/.9) !important}
+
+/* o conteúdo sobe: não existe mais barra no topo */
+#view{padding-top:22px !important}
+
+/* celular: a lateral é gaveta, então o botão de menu flutua */
+.menu.nx-fab{position:fixed !important;top:10px !important;left:10px !important;z-index:60 !important;
+  width:34px !important;height:34px !important;border-radius:11px !important;
+  background:rgba(9,12,17,.9) !important;backdrop-filter:blur(14px) !important;
+  border:1px solid var(--nx-hair) !important}
+body:has(.rail.open) .menu.nx-fab{display:none !important}
+@media(max-width:900px){#view{padding-top:58px !important}}
+</style>
+<script id="nexus-v54-js">(function(){
+/* ============================================================
+   MODESK NEXUS · v5.4 — realoca a barra para a lateral
+   Move o próprio nó da barra (sem duplicar) e leva o botão de
+   menu para o corpo, para abrir a gaveta no celular.
+   ============================================================ */
+function place(){
+  var rail=document.querySelector('.rail'), bar=document.querySelector('.topbar');
+  if(!rail||!bar)return;
+  if(bar.parentNode!==rail){
+    var brand=rail.querySelector('.brand');
+    rail.insertBefore(bar, brand ? brand.nextSibling : rail.firstChild);
+  }
+  var menu=document.getElementById('menuBtn');
+  if(menu&&menu.parentNode!==document.body){menu.classList.add('nx-fab');document.body.appendChild(menu);}
+}
+place();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);
+setTimeout(place,700);
 })();</script>
 </body>
 </html>
