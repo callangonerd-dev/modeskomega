@@ -2131,14 +2131,55 @@ function migrate(d){
   if(typeof d.demo!=='boolean') d.demo=false;
   return d;
 }
-let DB=(()=>{
-  try{ const raw=localStorage.getItem(KEY); if(raw) return migrate(JSON.parse(raw)); }catch(e){}
-  return seed();
+/* ---------- IndexedDB: armazenamento principal ---------- */
+const NXDB_NAME='modesk-nexus-completo', NXDB_STORE='estado', NXDB_REC='atual';
+const NXStore=(()=>{
+  const ready=new Promise((res,rej)=>{
+    try{
+      if(typeof indexedDB==='undefined') throw new Error('IndexedDB indisponível');
+      const req=indexedDB.open(NXDB_NAME,1);
+      req.onupgradeneeded=()=>{ const d=req.result; if(!d.objectStoreNames.contains(NXDB_STORE)) d.createObjectStore(NXDB_STORE); };
+      req.onsuccess=()=>res(req.result);
+      req.onerror=()=>rej(req.error);
+    }catch(e){ rej(e); }
+  });
+  ready.catch(()=>{});
+  const store=(mode)=>ready.then(db=>db.transaction(NXDB_STORE,mode).objectStore(NXDB_STORE));
+  return {
+    ready,
+    async get(){ const s=await store('readonly'); return await new Promise((res,rej)=>{ const r=s.get(NXDB_REC); r.onsuccess=()=>res(r.result||null); r.onerror=()=>rej(r.error); }); },
+    async set(value){ const s=await store('readwrite'); return await new Promise((res,rej)=>{ const r=s.put(value,NXDB_REC); r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error); }); },
+    async del(){ const s=await store('readwrite'); return await new Promise((res,rej)=>{ const r=s.delete(NXDB_REC); r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error); }); }
+  };
 })();
+window.NXStore=NXStore;
+let DB=seed();
+let nxSavePending=false;
 function save(){
   DB.updated=new Date().toISOString();
-  try{ localStorage.setItem(KEY,JSON.stringify(DB)); }
-  catch(e){ toast('Armazenamento cheio: reduza fotos ou exporte o backup.','err'); }
+  if(typeof window.__nxPersist==='function'){ window.__nxPersist(); return; }
+  nxSavePending=true;
+}
+function nxLimparLegado(){ try{ localStorage.removeItem(KEY); }catch(e){} }
+async function nxMigrarLegado(){
+  let raw=null;
+  try{ raw=localStorage.getItem(KEY); }catch(e){ return null; }
+  if(!raw) return null;
+  let parsed=null;
+  try{ parsed=migrate(JSON.parse(raw)); }catch(e){ parsed=null; }
+  if(!parsed){ nxLimparLegado(); return null; }
+  await NXStore.set({db:parsed,preserved:null});
+  const conferido=await NXStore.get();
+  if(conferido&&conferido.db){ nxLimparLegado(); return parsed; }
+  return null;
+}
+async function nxLoad(){
+  let rec=null;
+  try{ rec=await NXStore.get(); }catch(e){ rec=null; }
+  if(rec&&rec.db){ DB=migrate(rec.db); nxLimparLegado(); return; }
+  const legado=await nxMigrarLegado();
+  if(legado){ DB=legado; return; }
+  DB=seed();
 }
 function log(text){ DB.log.unshift({t:text,at:Date.now()}); DB.log=DB.log.slice(0,60); }
 
@@ -3007,7 +3048,7 @@ function vConfig(){
         <dl class="cfg-kv">
           <dt>Versão</dt><dd>4.0 · organism</dd>
           <dt>Arquivo</dt><dd>HTML único, offline</dd>
-          <dt>Armazenamento</dt><dd>localStorage do navegador</dd>
+          <dt>Armazenamento</dt><dd>IndexedDB do navegador</dd>
           <dt>Assistente</dt><dd>SIRIUS local</dd>
           <dt>Ambiente</dt><dd>${DB.demo?'Dados de demonstração':'Dados próprios'} · ${DB.log.length} eventos no log</dd>
         </dl></section>
@@ -3510,17 +3551,23 @@ function fieldHTML(f,v){
 }
 /* imagem de referência: comprimida no próprio navegador antes de ser guardada */
 function shrinkImage(file,max,q){
+  const LIMITE=180000;
   return new Promise(res=>{
     const fr=new FileReader();
     fr.onload=()=>{
       const el=new Image();
       el.onload=()=>{
-        const s=Math.min(1,max/Math.max(el.width,el.height));
-        const cv=document.createElement('canvas');
-        cv.width=Math.round(el.width*s)||1; cv.height=Math.round(el.height*s)||1;
-        cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
-        let out=cv.toDataURL('image/jpeg',q);
-        if(out.length>800000) out=cv.toDataURL('image/jpeg',.55);
+        let s=Math.min(1,max/Math.max(el.width,el.height))||1;
+        let out='';
+        for(let i=0;i<8;i++){
+          const cv=document.createElement('canvas');
+          cv.width=Math.max(1,Math.round(el.width*s));
+          cv.height=Math.max(1,Math.round(el.height*s));
+          cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
+          out=cv.toDataURL('image/jpeg',Math.max(.4,q-i*.05));
+          if(out.length<=LIMITE) break;
+          if(i>=3) s*=0.8;
+        }
         res(out);
       };
       el.onerror=()=>res('');
@@ -3537,7 +3584,7 @@ function wireImageField(){
   file.addEventListener('change',async()=>{
     const f=file.files&&file.files[0]; if(!f) return;
     if(!/^image\//.test(f.type)){ toast('Escolha um arquivo de imagem.','err'); return; }
-    const data=await shrinkImage(f,780,.8);
+    const data=await shrinkImage(f,640,.62);
     if(!data){ toast('Não foi possível ler a imagem.','err'); return; }
     val.value=data; prev.innerHTML=`<img src="${data}" alt="" />`;
     toast('Imagem de referência anexada.','ok');
@@ -3969,16 +4016,23 @@ window.MODESK={
   importPayload(json,mode='merge'){ const p=parseBackup(json); const added=applyImport(p,mode); save(); render(); return {kind:p.kind,label:p.label,total:p.total,added,counts:p.counts}; },
   exportBackup, go, wipe,
   ask:siriusAnswer,
-  reset(){ localStorage.removeItem(KEY); DB=seed(); save(); applyAccent(DB.accent); render(); }
+  reset(){ try{ localStorage.removeItem(KEY); }catch(e){} NXStore.del().catch(()=>{}).then(()=>{ DB=seed(); save(); applyAccent(DB.accent); render(); }); }
 };
 
 /* boot */
-SIRIUS_HEX=DB.siriusColor||DB.accent||'#E50914';
-applyAccent(DB.accent);
-if(!location.hash) history.replaceState(null,'','#/');
-mountOrb($('#brandOrb'),34);
-mountSirius($('#fabOrb'));
-render();
+async function nxBoot(){
+  try{ await nxLoad(); }catch(e){}
+  SIRIUS_HEX=DB.siriusColor||DB.accent||'#E50914';
+  applyAccent(DB.accent);
+  if(!location.hash) history.replaceState(null,'','#/');
+  mountOrb($('#brandOrb'),34);
+  mountSirius($('#fabOrb'));
+  render();
+  if(nxSavePending&&typeof window.__nxPersist==='function'){ nxSavePending=false; window.__nxPersist(); }
+  window.dispatchEvent(new CustomEvent('nx:estado-pronto'));
+}
+nxBoot();
+
 
 </script>
 <script>(function(){
@@ -4139,7 +4193,7 @@ document.addEventListener('change',e=>{ const t=e.target; if(t.dataset&&t.datase
 function pickFoto(cb){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
   inp.onchange=async()=>{ const f=inp.files&&inp.files[0]; if(!f) return; if(!/^image\//.test(f.type)){ toast('Escolha um arquivo de imagem.','err'); return; }
-    const d=await shrinkImage(f,900,.78); if(!d){ toast('Não foi possível ler a imagem.','err'); return; } cb(d); };
+    const d=await shrinkImage(f,700,.62); if(!d){ toast('Não foi possível ler a imagem.','err'); return; } cb(d); };
   inp.click();
 }
 function validar(d){
@@ -6995,28 +7049,18 @@ window.nexusTermSetConfig=function(v){CFG=Object.assign({},DEF,v)};VIEWS['/termo
   'use strict';
   const engine = NexusBackup;
   let preserved = { dados: {}, extras: {}, nexus: { fontes: [] } };
-  const ready = new Promise((resolve, reject) => {
-    const request = indexedDB.open('modesk-nexus-completo', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('estado');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
   let writes = Promise.resolve();
   function persist() {
     const snapshot = structuredClone({ db: DB, preserved });
-    writes = writes.catch(() => {}).then(async () => {
-      const db = await ready;
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction('estado', 'readwrite');
-        tx.objectStore('estado').put(snapshot, 'atual');
-        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
-      });
-    });
+    writes = writes.catch(() => {}).then(() => NXStore.set(snapshot));
     return writes;
   }
+  window.__nxPersist = () => {
+    persist().catch(() => toast('Não foi possível salvar no banco local. Exporte um backup antes de fechar.', 'err'));
+  };
   save = function () {
     DB.updated = new Date().toISOString();
-    persist().catch(() => toast('Não foi possível salvar. Exporte um backup antes de fechar.', 'err'));
+    window.__nxPersist();
   };
   const originalParse = parseBackup;
   parseBackup = function (raw) {
@@ -7227,12 +7271,10 @@ window.nexusTermSetConfig=function(v){CFG=Object.assign({},DEF,v)};VIEWS['/termo
   window.MODESK.exportBackup = exportBackup;
   window.nexusCompleteBackup = completeBackup;
   window.nexusPersistence = () => writes;
-  ready.then(db => new Promise((resolve, reject) => {
-    const request = db.transaction('estado').objectStore('estado').get('atual');
-    request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
-  })).then(saved => {
-    if (saved) { DB = migrate(saved.db); preserved = saved.preserved; applyAccent(DB.accent); SIRIUS_HEX=DB.siriusColor||DB.accent; window.nexusTermSetConfig?.(DB.termConfig || {}); render(); }
+  NXStore.get().then(saved => {
+    if (saved && saved.db) { DB = migrate(saved.db); if (saved.preserved) preserved = saved.preserved; applyAccent(DB.accent); SIRIUS_HEX=DB.siriusColor||DB.accent; window.nexusTermSetConfig?.(DB.termConfig || {}); render(); }
   }).catch(() => toast('Armazenamento local indisponível. Não feche sem exportar.', 'err'));
+
   const back = VIEWS['/backups'];
   VIEWS['/backups'] = () => back().replace('até 5 MB cada', 'até 100 MB cada').replace('Chaves de API e dados fiscais não são importados.', 'Chaves de IAs e voz são restauradas; sessões de acesso não são ativadas automaticamente.');
   const originalUploads = handleFiles;
@@ -8024,7 +8066,7 @@ setTimeout(place,700);
   border-radius:14px !important;border:1px solid var(--nx-hair) !important;box-shadow:none !important;
   background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)) !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-  justify-content:flex-start !important;width:100% !important;z-index:auto !important;min-height:44px !important; display:none !important;}
+  justify-content:flex-start !important;width:100% !important;z-index:auto !important;min-height:44px !important}
 .rail>.topbar .crumbs,.rail>.topbar .grow{display:none !important}
 .rail>.topbar #btnPal,.rail>.topbar #btnImport,.rail>.topbar .icon-btn{
   width:30px !important;min-width:30px !important;height:30px !important;min-height:30px !important;
