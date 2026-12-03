@@ -1,7 +1,44 @@
 <!DOCTYPE html>
 
 <html lang="pt-BR">
-<head>
+<head><script id="nx-modesk-db">
+(function(){
+  try { if (typeof indexedDB === 'undefined') return; } catch(e){ return; }
+  var ls = window.localStorage;
+  if (!ls) return;
+  var GKEY = 'nexus.gcal.bkp';
+  var origGet = ls.getItem.bind(ls), origSet = ls.setItem.bind(ls), origRem = ls.removeItem.bind(ls);
+  var cache = origGet(GKEY);
+  var DB_NAME = 'modesk_db', STORE = 'backups_e_dados', REC = 'gcal_bkp';
+  var dbP = null;
+  function openDB(){
+    if (dbP) return dbP;
+    dbP = new Promise(function(res, rej){
+      try {
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function(){ var d = req.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE); };
+        req.onsuccess = function(){ res(req.result); };
+        req.onerror = function(){ rej(req.error); };
+      } catch(e){ rej(e); }
+    });
+    dbP.catch(function(){});
+    return dbP;
+  }
+  function idbGet(){ return openDB().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction(STORE, 'readonly'); var r = tx.objectStore(STORE).get(REC); r.onsuccess = function(){ res(r.result === undefined ? null : r.result); }; r.onerror = function(){ rej(r.error); }; }); }); }
+  function idbSet(v){ return openDB().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction(STORE, 'readwrite'); var r = tx.objectStore(STORE).put(v, REC); r.onsuccess = function(){ res(true); }; r.onerror = function(){ rej(r.error); }; }); }); }
+  function idbDel(){ return openDB().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction(STORE, 'readwrite'); var r = tx.objectStore(STORE).delete(REC); r.onsuccess = function(){ res(true); }; r.onerror = function(){ rej(r.error); }; }); }); }
+  ls.getItem = function(k){ if (k === GKEY) return cache; return origGet(k); };
+  ls.setItem = function(k, v){ if (k === GKEY){ try { v = String(v); } catch(e){} cache = v; idbSet(v).catch(function(err){ console.error('MODESK DB: falha ao salvar a cópia da agenda no IndexedDB:', err); }); return; } return origSet(k, v); };
+  ls.removeItem = function(k){ if (k === GKEY){ cache = null; idbDel().catch(function(err){ console.error('MODESK DB: falha ao remover a cópia da agenda no IndexedDB:', err); }); return; } return origRem(k); };
+  (async function(){
+    try {
+      var rec = await idbGet();
+      if (rec != null) { cache = (typeof rec === 'string') ? rec : JSON.stringify(rec); origRem(GKEY); }
+      else if (cache != null) { await idbSet(cache); origRem(GKEY); }
+    } catch(e){ console.error('MODESK DB: migração da cópia da agenda falhou:', e); }
+  })();
+})();
+</script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <title>MODESK NEXUS · Empréstimos e transferências</title>
@@ -7245,7 +7282,7 @@ window.nexusTermSetConfig=function(v){CFG=Object.assign({},DEF,v)};VIEWS['/termo
       const gcal = JSON.parse(localStorage.getItem('nexus.gcal.v1') || '{}');
       if (gcal.on && !gcal.pendenteAtivar && gcal.auth?.ok) window.mdkGcalSync();
       toast('Backup importado · ' + added + ' registros incorporados.', 'ok');
-    } catch (e) { DB = before.db; preserved = before.preserved; storageBefore.forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v)); render(); toast('A importação não foi salva. Verifique o espaço disponível.', 'err'); }
+    } catch (e) { console.error('MODESK: importação do backup falhou:', e); DB = before.db; preserved = before.preserved; storageBefore.forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v)); render(); toast('A importação não foi salva: ' + String((e && e.message) || e || 'erro desconhecido'), 'err'); }
   };
   function completeBackup() {
     const pedidosSemDocumento = DB.compras.filter(c => !isCompraRecebida(c) && (c.semDocumento || c.bloqueioMotivo));
@@ -7847,7 +7884,7 @@ window.nxProOrb=proOrb;
 /* ---------- Substitui os núcleos (chat, dashboard, FAB, marca, configurações) ---------- */
 var _sc=siriusCore,_org=organism;
 siriusCore=function(c){var id=c.parentNode&&c.parentNode.id,small=id==='fabOrb';return proOrb(c,{scale:id==='siriusOrb'?.22:small?.3:.26,small:small})||_sc(c);};
-mountOrb=function(el,px){attachCore(el,function(c){return proOrb(c,{scale:.34,small:true})||_org(c,{nodes:px>80?190:110,links:false,scale:.42,glow:true});});};
+mountOrb=function(el,px){attachCore(el,function(c){return proOrb(c,{scale:.22})||_org(c,{nodes:px>80?190:110,links:false,scale:.42,glow:true});});};
 mountCores=function(){
   CORES.forEach(function(c){try{c&&c.destroy()}catch(e){}});CORES=[];
   $$('[data-core]').forEach(function(c){CORES.push(proOrb(c,{cx:.62,cy:.5,scale:.33,big:true})||_org(c,{nodes:640,cx:.61,cy:.52}));});
@@ -8109,5 +8146,11 @@ place();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);
 setTimeout(place,700);
 })();</script>
+<style id="nx-brand-orb">
+/* mark do MODESK = orb do SIRIUS */
+.brand .mark{overflow:visible!important}
+.brand .mark::after{display:none!important;content:none!important;border:0!important;animation:none!important}
+.brand .mark canvas{position:absolute!important;inset:-45%!important;width:190%!important;height:190%!important;-webkit-mask-image:none!important;mask-image:none!important;opacity:1!important;filter:none!important}
+</style>
 </body>
 </html>
