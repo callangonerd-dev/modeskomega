@@ -1365,172 +1365,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
 </style>
 <script>if (window.self !== window.top) window.parent.postMessage({ type: 'SANDBOX_DOCUMENT_START' }, '*');</script><script>
     (function() {
-        var buffer = window.__base44_preview_native_failures;
-        if (!buffer || buffer.version !== 1 || !Array.isArray(buffer.entries)) {
-            buffer = { version: 1, entries: [], listenersInstalled: false };
-            window.__base44_preview_native_failures = buffer;
-        }
-        if (buffer.listenersInstalled) return;
-        function value(object, key) {
-            return object && typeof object[key] === 'string' ? object[key] : '';
-        }
-        function append(message) {
-            if (!message) return;
-            var normalizedMessage = String(message).slice(0, 5000);
-            for (var index = buffer.entries.length - 1; index >= 0; index--) {
-                var existing = buffer.entries[index];
-                if (existing && existing.level === 'error' && existing.message === normalizedMessage) {
-                    buffer.entries.splice(index, 1);
-                }
-            }
-            buffer.entries.push({
-                level: 'error',
-                message: normalizedMessage,
-                timestamp: Date.now()
-            });
-            if (buffer.entries.length > 100) {
-                buffer.entries.splice(0, buffer.entries.length - 100);
-            }
-        }
-        buffer.append = append;
-        function handleError(event) {
-            var target = event && event.target;
-            var tagName = value(target, 'tagName').toLowerCase() || 'window';
-            var isModule = tagName === 'script' && value(target, 'type').toLowerCase() === 'module';
-            var resourceType = isModule ? 'module' : tagName;
-            var url = value(target, 'src') || value(target, 'href') || value(event, 'filename');
-            var detail = value(event, 'message') || value(event && event.error, 'message');
-            var prefix = tagName === 'window' ? 'Native browser error' : 'Failed to load ' + resourceType;
-            append(prefix + (url ? ' ' + url : '') + (detail ? ': ' + detail : ''));
-        }
-        function rejectionReason(reason) {
-            if (typeof reason === 'string') return reason;
-            var message = value(reason, 'message');
-            if (message) return message;
-            try { return JSON.stringify(reason) || String(reason); }
-            catch (e) { return String(reason); }
-        }
-        function handleRejection(event) {
-            append('Unhandled promise rejection: ' + rejectionReason(event && event.reason));
-        }
-        function handleCspViolation(event) {
-            var blockedUri = value(event, 'blockedURI') || 'resource';
-            var directive = value(event, 'violatedDirective');
-            append('Content Security Policy blocked ' + blockedUri + (directive ? ' (' + directive + ')' : ''));
-        }
-        function overlayText(root, selector) {
-            var element = root && root.querySelector(selector);
-            return value(element, 'textContent').trim();
-        }
-        function captureViteOverlay(overlay) {
-            var root = overlay && overlay.shadowRoot;
-            var message = overlayText(root, '.message-body');
-            if (!message) return;
-            var plugin = overlayText(root, '.plugin');
-            var details = ['Vite build error: ' + (plugin ? plugin + ' ' : '') + message];
-            var file = overlayText(root, '.file');
-            var frame = overlayText(root, '.frame');
-            var stack = overlayText(root, '.stack');
-            if (file) details.push('File: ' + file);
-            if (frame) details.push(frame);
-            if (stack) details.push(stack);
-            append(details.join(String.fromCharCode(10)));
-        }
-        function captureViteOverlays(node) {
-            if (!node || node.nodeType !== 1) return;
-            if (node.matches && node.matches('vite-error-overlay')) captureViteOverlay(node);
-            if (!node.querySelectorAll) return;
-            var overlays = node.querySelectorAll('vite-error-overlay');
-            for (var index = 0; index < overlays.length; index++) captureViteOverlay(overlays[index]);
-        }
-        window.addEventListener('error', handleError, true);
-        window.addEventListener('unhandledrejection', handleRejection);
-        window.addEventListener('securitypolicyviolation', handleCspViolation);
-        if (typeof MutationObserver !== 'undefined' && document.documentElement) {
-            captureViteOverlays(document.documentElement);
-            new MutationObserver(function(records) {
-                for (var recordIndex = 0; recordIndex < records.length; recordIndex++) {
-                    var nodes = records[recordIndex].addedNodes;
-                    for (var nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
-                        captureViteOverlays(nodes[nodeIndex]);
-                    }
-                }
-            }).observe(document.documentElement, { childList: true, subtree: true });
-        }
-        buffer.listenersInstalled = true;
-    })();
-    </script><script data-preview-data-env-pin="true">
-    (function() {
-        var KEY = 'base44_data_env';
-        var APP_API_PATH = "/api/apps/6b117e2caf559f2ec848b40d/";
-        var STORAGE_KEY = KEY + ':' + APP_API_PATH;
-        var API_ORIGINS = ["https://app.base44.com", "https://base44.app"].map(function(u) { return new URL(u).origin; });
-        var REQUEST_INIT_KEYS = [
-            'method', 'headers', 'credentials', 'mode', 'cache', 'redirect',
-            'referrer', 'referrerPolicy', 'integrity', 'keepalive', 'signal', 'priority',
-        ];
-        var env = new URLSearchParams(window.location.search).get(KEY);
-        try {
-            if (env === 'dev' || env === 'prod') sessionStorage.setItem(STORAGE_KEY, env);
-            else env = sessionStorage.getItem(STORAGE_KEY);
-        } catch (e) {}
-        if (env !== 'dev' && env !== 'prod') return;
-        function pin(url) {
-            try {
-                var u = new URL(url, window.location.href);
-                var sameOrigin = u.origin === window.location.origin;
-                if (!sameOrigin && API_ORIGINS.indexOf(u.origin) === -1) return url;
-                // The app's own server routes and TanStack server functions build
-                // their SDK client from this request, so they need the selection too.
-                var appServerPath = sameOrigin && (
-                    u.pathname.startsWith('/api/') || u.pathname.startsWith('/_serverFn/')
-                );
-                if (!appServerPath && !u.pathname.startsWith(APP_API_PATH)) return url;
-                // Privileged function/agent routes trust this app's Preview host,
-                // not a dev parameter sent to the generic SDK API origin.
-                if (u.origin !== window.location.origin && (
-                    u.pathname.startsWith(APP_API_PATH + 'functions/') ||
-                    u.pathname.startsWith(APP_API_PATH + 'agents/')
-                )) {
-                    u = new URL(u.pathname + u.search + u.hash, window.location.origin);
-                }
-                u.searchParams.set(KEY, env);
-                return u.toString();
-            } catch (e) { return url; }
-        }
-        var origFetch = window.fetch;
-        window.fetch = function(input, init) {
-            if (typeof input === 'string' || input instanceof URL) {
-                return origFetch.call(this, pin(String(input)), init);
-            }
-            if (!input || !input.url) return origFetch.call(this, input, init);
-            var pinned = pin(input.url);
-            if (pinned === input.url) return origFetch.call(this, input, init);
-            try {
-                input = new Request(input, init);
-                if (!input.keepalive || !input.body) {
-                    return origFetch.call(this, new Request(pinned, input));
-                }
-                // RequestInit exposes an existing body as a stream, which Fetch
-                // forbids with keepalive. Buffer only that case, after init overrides.
-                var self = this;
-                return input.blob().then(function(body) {
-                    var rebuilt = { body: body };
-                    REQUEST_INIT_KEYS.forEach(function(key) {
-                        if (input[key] !== undefined) rebuilt[key] = input[key];
-                    });
-                    return origFetch.call(self, new Request(pinned, rebuilt));
-                });
-            } catch (error) { return Promise.reject(error); }
-        };
-        var origOpen = XMLHttpRequest.prototype.open;
-        XMLHttpRequest.prototype.open = function(method, url) {
-            arguments[1] = pin(String(url));
-            return origOpen.apply(this, arguments);
-        };
-    })();
-    </script><script defer data-preview-inject="true" data-parent-origins="https://app.base44.com https://superagent.base44.com" data-app-id="6b117e2caf559f2ec848b40d" data-preview-type="sandbox" data-rum-app-id="db50c921-10c3-4f12-bccb-950fa174b708" data-rum-client-token="pubfe8a4f2972b412b4556fd67e77f82cb4" data-dd-site="datadoghq.com" src="https://app.base44.com/builder-bridge.js?t=1796309411"></script><script>
-    (function() {
         var IGNORE = { SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, NOSCRIPT: 1, TEMPLATE: 1 };
         const fire = () => window.parent.postMessage({ type: 'IFRAME_CONTENT_READY' }, '*');
         function check() {
@@ -1617,32 +1451,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
     </script><script>
     (function() {
         if (window.self === window.top) return;
-        function fire() { window.parent.postMessage({ type: 'REACT_ROOT_HAS_CHILDREN' }, '*'); }
-        function findRoot() {
-            return document.getElementById('root')
-                || document.getElementById('app')
-                || document.querySelector('[data-react-root]');
-        }
-        // One-shot: wait for DOMContentLoaded (static HTML parsed by then, so the
-        // Base44 convention <div id="root"> is either present or not coming),
-        // observe the root's childList until the first element child appears,
-        // then fire and disconnect. No tree-wide subtree observer.
-        function start() {
-            var root = findRoot();
-            if (!root) return;
-            if (root.childElementCount > 0) { fire(); return; }
-            var obs = new MutationObserver(function() {
-                if (root.childElementCount > 0) { fire(); obs.disconnect(); }
-            });
-            obs.observe(root, { childList: true });
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', start, { once: true });
-        } else { start(); }
-    })();
-    </script><script>
-    (function() {
-        if (window.self === window.top) return;
         function postUnsupported(reason) {
             window.parent.postMessage({
                 type: 'IFRAME_FIRST_CONTENTFUL_PAINT_UNSUPPORTED',
@@ -1672,124 +1480,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
     </script><script>
     (function() {
         if (window.self === window.top) return;
-        var APP_ID = "6b117e2caf559f2ec848b40d";
-        var PREVIEW_TYPE = "sandbox";
-        var DEPS_PATH = '/node_modules/.vite/deps/';
-        var fired = false;
-        function isViteDep(url) {
-            return typeof url === 'string' && url.indexOf(DEPS_PATH) !== -1;
-        }
-        var confirmed = {};
-        function looksFailed(entry) {
-            // HTTP failure status (Chrome 109+).
-            if (entry.responseStatus && entry.responseStatus >= 400) return true;
-            // Aborted / blocked / network-error: request ran, nothing decoded.
-            // decodedBodySize === 0 distinguishes from cache hits (Safari has no
-            // deliveryType, so we can't rely on it to exclude cached responses).
-            return entry.transferSize === 0
-                && entry.decodedBodySize === 0
-                && entry.duration > 0
-                && entry.responseEnd > 0;
-        }
-        // WebKit has no responseStatus and zeroes every size on a cache hit, so the
-        // size heuristic alone flags every cached dep. Re-ask the server instead; a
-        // rejected HEAD proves nothing, WebKit aborts it when the frame navigates away.
-        function confirmThenReport(entry) {
-            if (confirmed[entry.name]) return;
-            confirmed[entry.name] = true;
-            fetch(entry.name, { method: 'HEAD', cache: 'no-store' }).then(function(res) {
-                var type = res.headers.get('content-type') || '';
-                if (res.status >= 400 || type.indexOf('text/html') !== -1) report(entry, res.status);
-            }, function() {});
-        }
-        function report(entry, confirmedStatus) {
-            if (fired) return;
-            fired = true;
-            var nativeBuffer = window.__base44_preview_native_failures;
-            if (nativeBuffer && typeof nativeBuffer.append === 'function') {
-                nativeBuffer.append('Failed to load module ' + entry.name);
-            }
-            window.parent.postMessage({
-                type: 'SANDBOX_VITE_DEPS_404',
-                payload: {
-                    app_id: APP_ID,
-                    preview_type: PREVIEW_TYPE,
-                    url: entry.name,
-                    initiator_type: entry.initiatorType,
-                    response_status: entry.responseStatus || confirmedStatus
-                }
-            }, '*');
-        }
-        new PerformanceObserver(function(list) {
-            if (fired) return;
-            var entries = list.getEntries();
-            for (var i = 0; i < entries.length; i++) {
-                if (isViteDep(entries[i].name) && looksFailed(entries[i])) {
-                    if ('responseStatus' in entries[i]) {
-                        report(entries[i]);
-                        return;
-                    }
-                    confirmThenReport(entries[i]);
-                }
-            }
-        }).observe({ type: 'resource', buffered: true });
-    })();
-    </script><script>
-    (function() {
-        if (typeof PerformanceObserver === 'undefined') return;
-        var reported = {};
-        // Only the app's own module trees may put an error over the preview. A page
-        // can load an optional classic script (analytics, a widget) that fails while
-        // the app renders perfectly well; that must not read as broken app code.
-        // Recording is deliberately wider than reporting — the console buffer keeps
-        // every failed module for diagnostics.
-        function isAppModule(path) {
-            return path.indexOf('/src/') === 0 || path.indexOf('/base44/') === 0;
-        }
-        function modulePath(url) {
-            try {
-                var path = new URL(url, window.location.href).pathname;
-                // The bridge probes this standard SDK path opportunistically;
-                // legacy/custom apps are allowed not to provide it.
-                if (path === '/src/api/base44Client.js') return '';
-                if (path.indexOf('/node_modules/.vite/deps/') !== -1) return '';
-                return /[.](?:[cm]?[jt]sx?)$/i.test(path) ? path : '';
-            } catch (e) {
-                return '';
-            }
-        }
-        new PerformanceObserver(function(list) {
-            var entries = list.getEntries();
-            for (var index = 0; index < entries.length; index++) {
-                var entry = entries[index];
-                if (entry.initiatorType !== 'script') continue;
-                var status = entry.responseStatus;
-                if (!status) continue;
-                var path = modulePath(entry.name);
-                if (!path) continue;
-                if (status < 400) {
-                    // Recovered (an HMR fix re-requests it). Forget it, or breaking the
-                    // same path again later this document would be silently suppressed.
-                    delete reported[path];
-                    continue;
-                }
-                var message = status === 404
-                    ? 'Module not found: ' + path
-                    : 'Module failed to load (' + status + '): ' + path;
-                var buffer = window.__base44_preview_native_failures;
-                if (buffer && typeof buffer.append === 'function') buffer.append(message);
-                if (!isAppModule(path) || reported[path] || window.self === window.top) continue;
-                reported[path] = true;
-                window.parent.postMessage({
-                    type: 'SANDBOX_MODULE_LOAD_FAILED',
-                    payload: { path: path, status: status, message: message }
-                }, '*');
-            }
-        }).observe({ type: 'resource', buffered: true });
-    })();
-    </script><script>
-    (function() {
-        if (window.self === window.top) return;
         if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return;
         var DEPS_PATH = '/node_modules/.vite/deps/';
         var QUIESCENCE_MS = 1500;
@@ -1812,121 +1502,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
         }, POLL_MS);
     })();
     </script><script>
-        window.__base44_sdk_attach = import("/src/api/base44Client.js").then(({ base44 }) => {
-            if (base44) {
-                Object.defineProperty(window, "base44_sdk", {
-                    value: base44,
-                    writable: false,
-                    configurable: true
-                });
-            }
-        }).catch((e) => {
-            // Some legacy/custom apps may not have the standard client module.
-            // Leave window.base44_sdk undefined; PreviewLens can fall back to UI/network checks.
-            window.parent.postMessage({ type: "PREVIEW_LENS_SDK_ATTACH_FAILED", error: String(e) }, "*");
-        });
-        </script><script type="module">
-        try {
-            const { createHotContext } = await import("/@vite/client");
-            const hot = createHotContext("/__builder-bridge-hmr");
-            const previewFEVersion = Number(new URLSearchParams(window.location.search).get("previewFE_version")) || 0;
-        
-            let wsOpenedAt = 0;
-            hot.on("vite:ws:connect", () => {
-                wsOpenedAt = Date.now();
-                window.parent.postMessage({ type: "SANDBOX_WS_CONNECT" }, "*");
-            });
-            hot.on("vite:ws:disconnect", () => {
-                let sw = null;
-                try { sw = navigator.serviceWorker; } catch (e) {}  // SecurityError where storage is denied
-                const staleClient = Date.now() - wsOpenedAt < 1000 && !!(sw && sw.controller);
-                window.parent.postMessage({ type: "SANDBOX_WS_DISCONNECT", payload: { stale_client: staleClient } }, "*");
-                if (!staleClient) return;
-                // Vite awaits this before it reloads, so the reload fetches fresh modules.
-                return Promise.race([
-                    Promise.all([
-                        sw.getRegistrations().then((regs) => Promise.all(regs.map((reg) => reg.unregister()))),
-                        caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))),
-                    ]),
-                    new Promise((resolve) => setTimeout(resolve, 2000)),
-                ]).catch(() => {});
-            });
-    
-            hot.on("vite:error", (payload) => {
-                const err = payload && payload.err && typeof payload.err === "object" ? payload.err : {};
-                const message = typeof err.message === "string" ? err.message : "Unknown build error";
-                const plugin = typeof err.plugin === "string" ? `[plugin:${err.plugin}] ` : "";
-                const details = [`Vite build error: ${plugin}${message}`];
-                const loc = err.loc && typeof err.loc === "object" ? err.loc : null;
-                let file = loc && typeof loc.file === "string"
-                    ? loc.file
-                    : (typeof err.id === "string" ? err.id : "");
-                if (file) {
-                    file = file.split("?")[0];
-                    if (loc && Number.isFinite(loc.line) && Number.isFinite(loc.column)) {
-                        file += `:${loc.line}:${loc.column}`;
-                    }
-                    details.push(`File: ${file}`);
-                }
-                if (typeof err.frame === "string" && err.frame.trim()) details.push(err.frame.trim());
-                if (typeof err.stack === "string" && err.stack.trim()) details.push(err.stack.trim());
-
-                const nativeBuffer = window.__base44_preview_native_failures;
-                if (!nativeBuffer || typeof nativeBuffer.append !== "function") return;
-                nativeBuffer.append(details.join(String.fromCharCode(10)));
-            });
-    
-            let hotUpdateStartedAt = 0;
-            hot.on("vite:beforeUpdate", () => { hotUpdateStartedAt = performance.now(); });
-            hot.on("vite:afterUpdate", () => {
-                const startedAt = hotUpdateStartedAt;
-                requestAnimationFrame(() => {
-                    window.parent.postMessage({ type: "SANDBOX_HOT_UPDATE_PAINTED", duration_ms: performance.now() - startedAt }, "*");
-                });
-            });
-    
-            hot.on("vite:beforeFullReload", (reload) => {
-                window.parent.postMessage({ type: "sandbox:beforeFullReload", payload: {
-                    path: reload?.path ?? null,
-                    triggered_by: reload?.triggeredBy ?? null,
-                    ms_since_ws_connect: wsOpenedAt ? Date.now() - wsOpenedAt : null,  // ~0 = Vite's reload held while no page was connected
-                    page_age_ms: Math.round(performance.now()),
-                } }, "*");
-                if (previewFEVersion > 0) return new Promise(() => {});
-            });
-    
-        } catch (e) {
-            window.parent.postMessage({ type: "SANDBOX_WS_ATTACH_FAILED", error: String(e) }, "*");
-        }
-        </script><script>
-        (function() {
-            var INTERVAL_MS = 30 * 60 * 1000;
-            var PROBE_MS = 15 * 1000;
-            var last = Date.now();
-            function renew() {
-                last = Date.now();
-                fetch("/base44-preview-session", {
-                    credentials: 'same-origin', cache: 'no-store', headers: {"x-base44-preview-keepalive": "1"}
-                }).then(function(r) {
-                    if ((r.status === 401 || r.status === 403) && window.self !== window.top) window.parent.postMessage({ type: "preview:requestRefresh" }, '*');
-                }).catch(function() {});
-            }
-            setInterval(renew, INTERVAL_MS);
-            document.addEventListener('visibilitychange', function() {
-                if (document.visibilityState === 'visible' && Date.now() - last >= INTERVAL_MS) renew();
-            });
-            // A refused module is an opaque load error (WebKit has no responseStatus), and a grant keyed on IP+UA
-            // ends mid-page when the client's IP changes, so ask whether the session is still there.
-            var pending = 0;
-            function probe() {
-                var wait = last + PROBE_MS - Date.now();
-                if (wait <= 0) renew();
-                else if (!pending) pending = setTimeout(function() { pending = 0; renew(); }, wait);
-            }
-            window.addEventListener('error', probe, true);
-            window.addEventListener('unhandledrejection', probe);
-        })();
-        </script><script>
     (function() {
         if (window.self === window.top) return;
         var lastUrl = window.location.href;
@@ -1944,172 +1519,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
         window.parent.postMessage({ type: 'APP_CHANGED_URL', url: window.location.href }, '*');
     })();
     </script><script>if (window.self !== window.top) window.parent.postMessage({ type: 'SANDBOX_DOCUMENT_START' }, '*');</script><script>
-    (function() {
-        var buffer = window.__base44_preview_native_failures;
-        if (!buffer || buffer.version !== 1 || !Array.isArray(buffer.entries)) {
-            buffer = { version: 1, entries: [], listenersInstalled: false };
-            window.__base44_preview_native_failures = buffer;
-        }
-        if (buffer.listenersInstalled) return;
-        function value(object, key) {
-            return object && typeof object[key] === 'string' ? object[key] : '';
-        }
-        function append(message) {
-            if (!message) return;
-            var normalizedMessage = String(message).slice(0, 5000);
-            for (var index = buffer.entries.length - 1; index >= 0; index--) {
-                var existing = buffer.entries[index];
-                if (existing && existing.level === 'error' && existing.message === normalizedMessage) {
-                    buffer.entries.splice(index, 1);
-                }
-            }
-            buffer.entries.push({
-                level: 'error',
-                message: normalizedMessage,
-                timestamp: Date.now()
-            });
-            if (buffer.entries.length > 100) {
-                buffer.entries.splice(0, buffer.entries.length - 100);
-            }
-        }
-        buffer.append = append;
-        function handleError(event) {
-            var target = event && event.target;
-            var tagName = value(target, 'tagName').toLowerCase() || 'window';
-            var isModule = tagName === 'script' && value(target, 'type').toLowerCase() === 'module';
-            var resourceType = isModule ? 'module' : tagName;
-            var url = value(target, 'src') || value(target, 'href') || value(event, 'filename');
-            var detail = value(event, 'message') || value(event && event.error, 'message');
-            var prefix = tagName === 'window' ? 'Native browser error' : 'Failed to load ' + resourceType;
-            append(prefix + (url ? ' ' + url : '') + (detail ? ': ' + detail : ''));
-        }
-        function rejectionReason(reason) {
-            if (typeof reason === 'string') return reason;
-            var message = value(reason, 'message');
-            if (message) return message;
-            try { return JSON.stringify(reason) || String(reason); }
-            catch (e) { return String(reason); }
-        }
-        function handleRejection(event) {
-            append('Unhandled promise rejection: ' + rejectionReason(event && event.reason));
-        }
-        function handleCspViolation(event) {
-            var blockedUri = value(event, 'blockedURI') || 'resource';
-            var directive = value(event, 'violatedDirective');
-            append('Content Security Policy blocked ' + blockedUri + (directive ? ' (' + directive + ')' : ''));
-        }
-        function overlayText(root, selector) {
-            var element = root && root.querySelector(selector);
-            return value(element, 'textContent').trim();
-        }
-        function captureViteOverlay(overlay) {
-            var root = overlay && overlay.shadowRoot;
-            var message = overlayText(root, '.message-body');
-            if (!message) return;
-            var plugin = overlayText(root, '.plugin');
-            var details = ['Vite build error: ' + (plugin ? plugin + ' ' : '') + message];
-            var file = overlayText(root, '.file');
-            var frame = overlayText(root, '.frame');
-            var stack = overlayText(root, '.stack');
-            if (file) details.push('File: ' + file);
-            if (frame) details.push(frame);
-            if (stack) details.push(stack);
-            append(details.join(String.fromCharCode(10)));
-        }
-        function captureViteOverlays(node) {
-            if (!node || node.nodeType !== 1) return;
-            if (node.matches && node.matches('vite-error-overlay')) captureViteOverlay(node);
-            if (!node.querySelectorAll) return;
-            var overlays = node.querySelectorAll('vite-error-overlay');
-            for (var index = 0; index < overlays.length; index++) captureViteOverlay(overlays[index]);
-        }
-        window.addEventListener('error', handleError, true);
-        window.addEventListener('unhandledrejection', handleRejection);
-        window.addEventListener('securitypolicyviolation', handleCspViolation);
-        if (typeof MutationObserver !== 'undefined' && document.documentElement) {
-            captureViteOverlays(document.documentElement);
-            new MutationObserver(function(records) {
-                for (var recordIndex = 0; recordIndex < records.length; recordIndex++) {
-                    var nodes = records[recordIndex].addedNodes;
-                    for (var nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
-                        captureViteOverlays(nodes[nodeIndex]);
-                    }
-                }
-            }).observe(document.documentElement, { childList: true, subtree: true });
-        }
-        buffer.listenersInstalled = true;
-    })();
-    </script><script data-preview-data-env-pin="true">
-    (function() {
-        var KEY = 'base44_data_env';
-        var APP_API_PATH = "/api/apps/6b119bfd6be09e96d461e957/";
-        var STORAGE_KEY = KEY + ':' + APP_API_PATH;
-        var API_ORIGINS = ["https://app.base44.com", "https://base44.app"].map(function(u) { return new URL(u).origin; });
-        var REQUEST_INIT_KEYS = [
-            'method', 'headers', 'credentials', 'mode', 'cache', 'redirect',
-            'referrer', 'referrerPolicy', 'integrity', 'keepalive', 'signal', 'priority',
-        ];
-        var env = new URLSearchParams(window.location.search).get(KEY);
-        try {
-            if (env === 'dev' || env === 'prod') sessionStorage.setItem(STORAGE_KEY, env);
-            else env = sessionStorage.getItem(STORAGE_KEY);
-        } catch (e) {}
-        if (env !== 'dev' && env !== 'prod') return;
-        function pin(url) {
-            try {
-                var u = new URL(url, window.location.href);
-                var sameOrigin = u.origin === window.location.origin;
-                if (!sameOrigin && API_ORIGINS.indexOf(u.origin) === -1) return url;
-                // The app's own server routes and TanStack server functions build
-                // their SDK client from this request, so they need the selection too.
-                var appServerPath = sameOrigin && (
-                    u.pathname.startsWith('/api/') || u.pathname.startsWith('/_serverFn/')
-                );
-                if (!appServerPath && !u.pathname.startsWith(APP_API_PATH)) return url;
-                // Privileged function/agent routes trust this app's Preview host,
-                // not a dev parameter sent to the generic SDK API origin.
-                if (u.origin !== window.location.origin && (
-                    u.pathname.startsWith(APP_API_PATH + 'functions/') ||
-                    u.pathname.startsWith(APP_API_PATH + 'agents/')
-                )) {
-                    u = new URL(u.pathname + u.search + u.hash, window.location.origin);
-                }
-                u.searchParams.set(KEY, env);
-                return u.toString();
-            } catch (e) { return url; }
-        }
-        var origFetch = window.fetch;
-        window.fetch = function(input, init) {
-            if (typeof input === 'string' || input instanceof URL) {
-                return origFetch.call(this, pin(String(input)), init);
-            }
-            if (!input || !input.url) return origFetch.call(this, input, init);
-            var pinned = pin(input.url);
-            if (pinned === input.url) return origFetch.call(this, input, init);
-            try {
-                input = new Request(input, init);
-                if (!input.keepalive || !input.body) {
-                    return origFetch.call(this, new Request(pinned, input));
-                }
-                // RequestInit exposes an existing body as a stream, which Fetch
-                // forbids with keepalive. Buffer only that case, after init overrides.
-                var self = this;
-                return input.blob().then(function(body) {
-                    var rebuilt = { body: body };
-                    REQUEST_INIT_KEYS.forEach(function(key) {
-                        if (input[key] !== undefined) rebuilt[key] = input[key];
-                    });
-                    return origFetch.call(self, new Request(pinned, rebuilt));
-                });
-            } catch (error) { return Promise.reject(error); }
-        };
-        var origOpen = XMLHttpRequest.prototype.open;
-        XMLHttpRequest.prototype.open = function(method, url) {
-            arguments[1] = pin(String(url));
-            return origOpen.apply(this, arguments);
-        };
-    })();
-    </script><script defer data-preview-inject="true" data-parent-origins="https://app.base44.com https://superagent.base44.com" data-app-id="6b119bfd6be09e96d461e957" data-preview-type="sandbox" data-rum-app-id="db50c921-10c3-4f12-bccb-950fa174b708" data-rum-client-token="pubfe8a4f2972b412b4556fd67e77f82cb4" data-dd-site="datadoghq.com" src="https://app.base44.com/builder-bridge.js?t=1796316448"></script><script>
     (function() {
         var IGNORE = { SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, NOSCRIPT: 1, TEMPLATE: 1 };
         const fire = () => window.parent.postMessage({ type: 'IFRAME_CONTENT_READY' }, '*');
@@ -2197,32 +1606,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
     </script><script>
     (function() {
         if (window.self === window.top) return;
-        function fire() { window.parent.postMessage({ type: 'REACT_ROOT_HAS_CHILDREN' }, '*'); }
-        function findRoot() {
-            return document.getElementById('root')
-                || document.getElementById('app')
-                || document.querySelector('[data-react-root]');
-        }
-        // One-shot: wait for DOMContentLoaded (static HTML parsed by then, so the
-        // Base44 convention <div id="root"> is either present or not coming),
-        // observe the root's childList until the first element child appears,
-        // then fire and disconnect. No tree-wide subtree observer.
-        function start() {
-            var root = findRoot();
-            if (!root) return;
-            if (root.childElementCount > 0) { fire(); return; }
-            var obs = new MutationObserver(function() {
-                if (root.childElementCount > 0) { fire(); obs.disconnect(); }
-            });
-            obs.observe(root, { childList: true });
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', start, { once: true });
-        } else { start(); }
-    })();
-    </script><script>
-    (function() {
-        if (window.self === window.top) return;
         function postUnsupported(reason) {
             window.parent.postMessage({
                 type: 'IFRAME_FIRST_CONTENTFUL_PAINT_UNSUPPORTED',
@@ -2252,124 +1635,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
     </script><script>
     (function() {
         if (window.self === window.top) return;
-        var APP_ID = "6b119bfd6be09e96d461e957";
-        var PREVIEW_TYPE = "sandbox";
-        var DEPS_PATH = '/node_modules/.vite/deps/';
-        var fired = false;
-        function isViteDep(url) {
-            return typeof url === 'string' && url.indexOf(DEPS_PATH) !== -1;
-        }
-        var confirmed = {};
-        function looksFailed(entry) {
-            // HTTP failure status (Chrome 109+).
-            if (entry.responseStatus && entry.responseStatus >= 400) return true;
-            // Aborted / blocked / network-error: request ran, nothing decoded.
-            // decodedBodySize === 0 distinguishes from cache hits (Safari has no
-            // deliveryType, so we can't rely on it to exclude cached responses).
-            return entry.transferSize === 0
-                && entry.decodedBodySize === 0
-                && entry.duration > 0
-                && entry.responseEnd > 0;
-        }
-        // WebKit has no responseStatus and zeroes every size on a cache hit, so the
-        // size heuristic alone flags every cached dep. Re-ask the server instead; a
-        // rejected HEAD proves nothing, WebKit aborts it when the frame navigates away.
-        function confirmThenReport(entry) {
-            if (confirmed[entry.name]) return;
-            confirmed[entry.name] = true;
-            fetch(entry.name, { method: 'HEAD', cache: 'no-store' }).then(function(res) {
-                var type = res.headers.get('content-type') || '';
-                if (res.status >= 400 || type.indexOf('text/html') !== -1) report(entry, res.status);
-            }, function() {});
-        }
-        function report(entry, confirmedStatus) {
-            if (fired) return;
-            fired = true;
-            var nativeBuffer = window.__base44_preview_native_failures;
-            if (nativeBuffer && typeof nativeBuffer.append === 'function') {
-                nativeBuffer.append('Failed to load module ' + entry.name);
-            }
-            window.parent.postMessage({
-                type: 'SANDBOX_VITE_DEPS_404',
-                payload: {
-                    app_id: APP_ID,
-                    preview_type: PREVIEW_TYPE,
-                    url: entry.name,
-                    initiator_type: entry.initiatorType,
-                    response_status: entry.responseStatus || confirmedStatus
-                }
-            }, '*');
-        }
-        new PerformanceObserver(function(list) {
-            if (fired) return;
-            var entries = list.getEntries();
-            for (var i = 0; i < entries.length; i++) {
-                if (isViteDep(entries[i].name) && looksFailed(entries[i])) {
-                    if ('responseStatus' in entries[i]) {
-                        report(entries[i]);
-                        return;
-                    }
-                    confirmThenReport(entries[i]);
-                }
-            }
-        }).observe({ type: 'resource', buffered: true });
-    })();
-    </script><script>
-    (function() {
-        if (typeof PerformanceObserver === 'undefined') return;
-        var reported = {};
-        // Only the app's own module trees may put an error over the preview. A page
-        // can load an optional classic script (analytics, a widget) that fails while
-        // the app renders perfectly well; that must not read as broken app code.
-        // Recording is deliberately wider than reporting — the console buffer keeps
-        // every failed module for diagnostics.
-        function isAppModule(path) {
-            return path.indexOf('/src/') === 0 || path.indexOf('/base44/') === 0;
-        }
-        function modulePath(url) {
-            try {
-                var path = new URL(url, window.location.href).pathname;
-                // The bridge probes this standard SDK path opportunistically;
-                // legacy/custom apps are allowed not to provide it.
-                if (path === '/src/api/base44Client.js') return '';
-                if (path.indexOf('/node_modules/.vite/deps/') !== -1) return '';
-                return /[.](?:[cm]?[jt]sx?)$/i.test(path) ? path : '';
-            } catch (e) {
-                return '';
-            }
-        }
-        new PerformanceObserver(function(list) {
-            var entries = list.getEntries();
-            for (var index = 0; index < entries.length; index++) {
-                var entry = entries[index];
-                if (entry.initiatorType !== 'script') continue;
-                var status = entry.responseStatus;
-                if (!status) continue;
-                var path = modulePath(entry.name);
-                if (!path) continue;
-                if (status < 400) {
-                    // Recovered (an HMR fix re-requests it). Forget it, or breaking the
-                    // same path again later this document would be silently suppressed.
-                    delete reported[path];
-                    continue;
-                }
-                var message = status === 404
-                    ? 'Module not found: ' + path
-                    : 'Module failed to load (' + status + '): ' + path;
-                var buffer = window.__base44_preview_native_failures;
-                if (buffer && typeof buffer.append === 'function') buffer.append(message);
-                if (!isAppModule(path) || reported[path] || window.self === window.top) continue;
-                reported[path] = true;
-                window.parent.postMessage({
-                    type: 'SANDBOX_MODULE_LOAD_FAILED',
-                    payload: { path: path, status: status, message: message }
-                }, '*');
-            }
-        }).observe({ type: 'resource', buffered: true });
-    })();
-    </script><script>
-    (function() {
-        if (window.self === window.top) return;
         if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return;
         var DEPS_PATH = '/node_modules/.vite/deps/';
         var QUIESCENCE_MS = 1500;
@@ -2392,121 +1657,6 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
         }, POLL_MS);
     })();
     </script><script>
-        window.__base44_sdk_attach = import("/src/api/base44Client.js").then(({ base44 }) => {
-            if (base44) {
-                Object.defineProperty(window, "base44_sdk", {
-                    value: base44,
-                    writable: false,
-                    configurable: true
-                });
-            }
-        }).catch((e) => {
-            // Some legacy/custom apps may not have the standard client module.
-            // Leave window.base44_sdk undefined; PreviewLens can fall back to UI/network checks.
-            window.parent.postMessage({ type: "PREVIEW_LENS_SDK_ATTACH_FAILED", error: String(e) }, "*");
-        });
-        </script><script type="module">
-        try {
-            const { createHotContext } = await import("/@vite/client");
-            const hot = createHotContext("/__builder-bridge-hmr");
-            const previewFEVersion = Number(new URLSearchParams(window.location.search).get("previewFE_version")) || 0;
-        
-            let wsOpenedAt = 0;
-            hot.on("vite:ws:connect", () => {
-                wsOpenedAt = Date.now();
-                window.parent.postMessage({ type: "SANDBOX_WS_CONNECT" }, "*");
-            });
-            hot.on("vite:ws:disconnect", () => {
-                let sw = null;
-                try { sw = navigator.serviceWorker; } catch (e) {}  // SecurityError where storage is denied
-                const staleClient = Date.now() - wsOpenedAt < 1000 && !!(sw && sw.controller);
-                window.parent.postMessage({ type: "SANDBOX_WS_DISCONNECT", payload: { stale_client: staleClient } }, "*");
-                if (!staleClient) return;
-                // Vite awaits this before it reloads, so the reload fetches fresh modules.
-                return Promise.race([
-                    Promise.all([
-                        sw.getRegistrations().then((regs) => Promise.all(regs.map((reg) => reg.unregister()))),
-                        caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))),
-                    ]),
-                    new Promise((resolve) => setTimeout(resolve, 2000)),
-                ]).catch(() => {});
-            });
-    
-            hot.on("vite:error", (payload) => {
-                const err = payload && payload.err && typeof payload.err === "object" ? payload.err : {};
-                const message = typeof err.message === "string" ? err.message : "Unknown build error";
-                const plugin = typeof err.plugin === "string" ? `[plugin:${err.plugin}] ` : "";
-                const details = [`Vite build error: ${plugin}${message}`];
-                const loc = err.loc && typeof err.loc === "object" ? err.loc : null;
-                let file = loc && typeof loc.file === "string"
-                    ? loc.file
-                    : (typeof err.id === "string" ? err.id : "");
-                if (file) {
-                    file = file.split("?")[0];
-                    if (loc && Number.isFinite(loc.line) && Number.isFinite(loc.column)) {
-                        file += `:${loc.line}:${loc.column}`;
-                    }
-                    details.push(`File: ${file}`);
-                }
-                if (typeof err.frame === "string" && err.frame.trim()) details.push(err.frame.trim());
-                if (typeof err.stack === "string" && err.stack.trim()) details.push(err.stack.trim());
-
-                const nativeBuffer = window.__base44_preview_native_failures;
-                if (!nativeBuffer || typeof nativeBuffer.append !== "function") return;
-                nativeBuffer.append(details.join(String.fromCharCode(10)));
-            });
-    
-            let hotUpdateStartedAt = 0;
-            hot.on("vite:beforeUpdate", () => { hotUpdateStartedAt = performance.now(); });
-            hot.on("vite:afterUpdate", () => {
-                const startedAt = hotUpdateStartedAt;
-                requestAnimationFrame(() => {
-                    window.parent.postMessage({ type: "SANDBOX_HOT_UPDATE_PAINTED", duration_ms: performance.now() - startedAt }, "*");
-                });
-            });
-    
-            hot.on("vite:beforeFullReload", (reload) => {
-                window.parent.postMessage({ type: "sandbox:beforeFullReload", payload: {
-                    path: reload?.path ?? null,
-                    triggered_by: reload?.triggeredBy ?? null,
-                    ms_since_ws_connect: wsOpenedAt ? Date.now() - wsOpenedAt : null,  // ~0 = Vite's reload held while no page was connected
-                    page_age_ms: Math.round(performance.now()),
-                } }, "*");
-                if (previewFEVersion > 0) return new Promise(() => {});
-            });
-    
-        } catch (e) {
-            window.parent.postMessage({ type: "SANDBOX_WS_ATTACH_FAILED", error: String(e) }, "*");
-        }
-        </script><script>
-        (function() {
-            var INTERVAL_MS = 30 * 60 * 1000;
-            var PROBE_MS = 15 * 1000;
-            var last = Date.now();
-            function renew() {
-                last = Date.now();
-                fetch("/base44-preview-session", {
-                    credentials: 'same-origin', cache: 'no-store', headers: {"x-base44-preview-keepalive": "1"}
-                }).then(function(r) {
-                    if ((r.status === 401 || r.status === 403) && window.self !== window.top) window.parent.postMessage({ type: "preview:requestRefresh" }, '*');
-                }).catch(function() {});
-            }
-            setInterval(renew, INTERVAL_MS);
-            document.addEventListener('visibilitychange', function() {
-                if (document.visibilityState === 'visible' && Date.now() - last >= INTERVAL_MS) renew();
-            });
-            // A refused module is an opaque load error (WebKit has no responseStatus), and a grant keyed on IP+UA
-            // ends mid-page when the client's IP changes, so ask whether the session is still there.
-            var pending = 0;
-            function probe() {
-                var wait = last + PROBE_MS - Date.now();
-                if (wait <= 0) renew();
-                else if (!pending) pending = setTimeout(function() { pending = 0; renew(); }, wait);
-            }
-            window.addEventListener('error', probe, true);
-            window.addEventListener('unhandledrejection', probe);
-        })();
-        </script><script>
     (function() {
         if (window.self === window.top) return;
         var lastUrl = window.location.href;
@@ -2536,7 +1686,27 @@ html body .rx-det>.rx-ft .rx-btn{height:38px!important}
 <div class="shell">
 <aside class="rail" id="rail">
 <div class="brand">
-<div class="mark" id="brandOrb"><svg class="nx-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><defs><linearGradient id="nxMarkStroke" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#FF7A7E"/><stop offset="1" stop-color="#E50914"/></linearGradient><radialGradient id="nxMarkCore" cx="50%" cy="40%" r="65%"><stop stop-color="#FFFFFF"/><stop offset=".45" stop-color="#FF5A5F"/><stop offset="1" stop-color="#E50914"/></radialGradient></defs><rect x="2.6" y="2.6" width="42.8" height="42.8" rx="13" fill="#0B0F16" stroke="url(#nxMarkStroke)" stroke-width="2.1"/><path d="M24 11.6 34.4 17.6v12.8L24 36.4 13.6 30.4V17.6z" stroke="url(#nxMarkStroke)" stroke-width="1.5" stroke-linejoin="round" opacity=".7"/><circle cx="24" cy="24" r="9.4" stroke="#E50914" stroke-opacity=".38" stroke-width="1.3" stroke-dasharray="2 4"/><circle cx="24" cy="24" r="5" fill="url(#nxMarkCore)"/></svg></div>
+<div class="mark" id="brandOrb"><svg viewBox="0 0 120 120" class="nx-orb" fill="none" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="nxOG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="currentColor" stop-opacity=".45"/><stop offset=".5" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+<radialGradient id="nxOC" cx="42%" cy="38%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="currentColor" stop-opacity=".9"/><stop offset="1" stop-color="currentColor" stop-opacity=".25"/></radialGradient>
+</defs>
+<style>
+#brandOrb .o-g{transform-origin:60px 60px;animation:nxB 3s ease-in-out infinite}
+#brandOrb .o-c{transform-origin:60px 60px;animation:nxP 2.4s ease-in-out infinite}
+#brandOrb .o-r1{transform-origin:60px 60px;animation:nxS 6s linear infinite}
+#brandOrb .o-r2{transform-origin:60px 60px;animation:nxS 9s linear infinite reverse}
+#brandOrb .o-r3{transform-origin:60px 60px;animation:nxS 14s linear infinite}
+@keyframes nxB{0%,100%{opacity:.7;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes nxP{0%,100%{transform:scale(.9)}50%{transform:scale(1.06)}}
+@keyframes nxS{to{transform:rotate(360deg)}}
+</style>
+<circle class="o-g" cx="60" cy="60" r="58" fill="url(#nxOG)"/>
+<g class="o-r3"><circle cx="60" cy="60" r="44" stroke="currentColor" stroke-opacity=".25" stroke-width="1.2" stroke-dasharray="3 7"/><circle cx="104" cy="60" r="2.6" fill="currentColor"/></g>
+<g class="o-r1"><ellipse cx="60" cy="60" rx="38" ry="14" stroke="currentColor" stroke-opacity=".7" stroke-width="2" transform="rotate(-30 60 60)"/><circle cx="92.9" cy="41" r="3.2" fill="#fff"/></g>
+<g class="o-r2"><ellipse cx="60" cy="60" rx="38" ry="14" stroke="currentColor" stroke-opacity=".55" stroke-width="2" transform="rotate(35 60 60)"/><circle cx="28.9" cy="38.2" r="2.8" fill="currentColor"/></g>
+<circle class="o-c" cx="60" cy="60" r="20" fill="url(#nxOC)"/>
+</svg></div>
 <div><b>MODESK</b><span>NEXUS · OS 5.4</span></div>
 </div>
 <nav class="nav" id="nav"></nav>
@@ -4642,7 +3812,7 @@ async function nxBoot(){
   SIRIUS_HEX=DB.siriusColor||DB.accent||'#E50914';
   applyAccent(DB.accent);
   if(!location.hash) history.replaceState(null,'','#/');
-  mountOrb($('#brandOrb'),34);
+  /* brandOrb: SVG animado */
   mountSirius($('#fabOrb'));
   render();
   if(nxSavePending&&typeof window.__nxPersist==='function'){ nxSavePending=false; window.__nxPersist(); }
@@ -8385,6 +7555,7 @@ var FS=['precision highp float;',
 'vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}vec4 perm(vec4 x){return m289(((x*34.)+1.)*x);}',
 'float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=m289(i);vec4 p=perm(perm(perm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 nr=1.79284291400159-.85373472095314*vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3));p0*=nr.x;p1*=nr.y;p2*=nr.z;p3*=nr.w;vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}',
 'mat3 rot(vec2 a){float cx=cos(a.x),sx=sin(a.x),cy=cos(a.y),sy=sin(a.y);return mat3(cy,0.,-sy,0.,1.,0.,sy,0.,cy)*mat3(1.,0.,0.,0.,cx,sx,0.,-sx,cx);}',
+'vec3 nodeP(float fk,mat3 R){vec3 q=normalize(vec3(sin(fk*2.4+1.),cos(fk*1.7)*.9,sin(fk*3.1+.5)))*(1.05+.12*sin(uT*.9+fk));q=q*R;return vec3(q.xy/(1.-q.z*.12),q.z);}',
 'float E(){return uE+uTalk*.6+uA*1.4;}',
 'float disp(vec3 p){float t=uT*.35;float e=E();',
 ' float d=sn(p*1.25+vec3(0.,t,t*.6))*(.055+.05*e);',
@@ -8412,6 +7583,11 @@ var FS=['precision highp float;',
 ' float hal=exp(-max(r-.85,0.)*4.)*.2*(1.+E());col+=base*hal*(1.-a);a=max(a,hal*.6);',
 ' for(int k=0;k<3;k++){float fk=float(k);float ph=fract(uT*.22+fk/3.);float rr=.95+ph*.75;float w=.006+.01*(uTalk+uA*2.);',
 '  float ring=smoothstep(w,0.,abs(r-rr))*(1.-ph)*(.18+.6*(uTalk+uA*2.)+.25*uE);col+=mix(base,vec3(1.),.4)*ring;a=max(a,ring);}',
+' float sy=0.;for(int k=0;k<9;k++){float fk=float(k);float fj=mod(fk+1.,9.);vec3 qa=nodeP(fk,R);vec3 qb=nodeP(fj,R);vec2 A=qa.xy,B=qb.xy;',
+'  float fl2=.5+.5*sin(uT*2.3+fk*1.9);sy+=smoothstep(.045,0.,length(uv-A))*(.5+.5*fl2)*(qa.z>-.2?1.:.35);',
+'  vec2 ba=B-A;float h=clamp(dot(uv-A,ba)/dot(ba,ba),0.,1.);float dl=length(uv-A-ba*h);',
+'  float sp=fract(uT*.6+fk*.37);float pulse=smoothstep(.12,0.,abs(h-sp));sy+=smoothstep(.008,0.,dl)*(.18+.9*pulse)*(.6+E());}',
+' col+=mix(base,vec3(1.),.55)*sy*(1.-hit*.35);a=max(a,sy*.85);',
 ' float wv=0.;for(int k=0;k<3;k++){float fk=float(k);float amp=(.06+.18*(uTalk+uA*2.)+.05*uE)*exp(-uv.x*uv.x*1.1);',
 '  float y=sin(uv.x*(3.+fk)+uT*(1.2+fk*.4)+fk*2.)*amp+sin(uv.x*7.-uT*2.)*amp*.3;float ln=smoothstep(.012,0.,abs(uv.y-y))*smoothstep(1.75,.9,abs(uv.x));wv+=ln*(.35-fk*.08);}',
 ' col+=mix(base,vec3(1.),.5)*wv*(1.-hit*.6);a=max(a,wv*.8);',
@@ -8463,11 +7639,12 @@ window.nxProOrb=proOrb;
 
 /* ---------- Substitui os núcleos (chat, dashboard, FAB, marca, configurações) ---------- */
 var _sc=siriusCore,_org=organism;
-siriusCore=function(c){var id=c.parentNode&&c.parentNode.id,small=id==='fabOrb';return proOrb(c,{scale:id==='siriusOrb'?.22:small?.3:.26,small:small})||_sc(c);};
-mountOrb=function(el,px){attachCore(el,function(c){return proOrb(c,{scale:.22})||_org(c,{nodes:px>80?190:110,links:false,scale:.42,glow:true});});};
+var ORB={scale:.26};function fresh(c){try{var n=c.cloneNode(false);if(c.parentNode)c.parentNode.replaceChild(n,c);return n;}catch(e){return c;}}
+siriusCore=function(c){return proOrb(c,{scale:ORB.scale})||_sc(fresh(c));};
+mountOrb=function(el,px){attachCore(el,function(c){return proOrb(c,{scale:ORB.scale})||_org(fresh(c),{nodes:px>80?190:110,links:false,scale:.42,glow:true});});};
 mountCores=function(){
   CORES.forEach(function(c){try{c&&c.destroy()}catch(e){}});CORES=[];
-  $$('[data-core]').forEach(function(c){CORES.push(proOrb(c,{cx:.62,cy:.5,scale:.33,big:true})||_org(c,{nodes:640,cx:.61,cy:.52}));});
+  $$('[data-core]').forEach(function(c){CORES.push(proOrb(c,{cx:.62,cy:.5,scale:.33,big:true})||_org(fresh(c),{nodes:640,cx:.61,cy:.52}));});
   $$('[data-sirius]').forEach(function(el){mountSirius(el)});
   greetDash();
 };
@@ -8495,7 +7672,7 @@ window.sendSirius=async function(text){var t=String(text||'').trim().toLowerCase
 
 /* ---------- Remonta o que já foi desenhado no boot ---------- */
 function swap(el){if(!el)return;var c=el.querySelector('canvas');if(c)c.remove();}
-var el0=document.getElementById('brandOrb');if(el0){swap(el0);mountOrb(el0,34);}
+var el0=document.getElementById('brandOrb');if(el0){swap(el0);var sv=el0.querySelector('svg');if(sv)sv.remove();mountSirius(el0);}
 var fo=document.getElementById('fabOrb');if(fo){swap(fo);mountSirius(fo);}
 $$('[data-core]').forEach(function(c){var n=c.cloneNode(false);c.parentNode.replaceChild(n,c);});
 $$('[data-sirius]').forEach(swap);
@@ -8728,13 +7905,26 @@ setTimeout(place,700);
 })();</script>
 <style id="nx-brand-orb">
 /* mark do MODESK = orb do SIRIUS */
-.brand .mark{overflow:visible!important}
-.brand .mark::after{display:none!important;content:none!important;border:0!important;animation:none!important}
 .brand .mark{overflow:visible!important;position:relative!important}
-.brand .mark>canvas{display:none!important}
-.brand .mark .nx-mark{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;-webkit-mask-image:none!important;mask-image:none!important;opacity:1!important;filter:drop-shadow(0 0 7px rgb(229 9 20 / .45))!important}
+.brand .mark::after{display:none!important;content:none!important;border:0!important;animation:none!important}
+.brand .mark canvas{display:block!important;position:absolute!important;inset:-45%!important;width:190%!important;height:190%!important;-webkit-mask-image:none!important;mask-image:none!important}
+.brand .mark .nx-orb{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;opacity:1!important;color:var(--accent)!important;animation:none!important;transform:none!important;filter:drop-shadow(0 0 6px rgb(var(--accent-rgb)/.5))!important}
 /* barra superior removida a pedido */
 .topbar{display:none !important}
 </style>
+<style id="nx-modal-center">
+body>.mdt-modal{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147482000!important;display:grid!important;place-items:center!important;padding:3vh 3vw!important;box-sizing:border-box!important;margin:0!important;transform:none!important}
+body>.mdt-modal>.mdt-dialog{position:relative!important;z-index:1!important;margin:auto!important;max-width:94vw!important;box-sizing:border-box!important}
+body>.mdt-modal .rx-det>.rx-ft{flex-wrap:wrap!important;gap:8px!important}
+</style><script>
+/* Centraliza janelas (termos): leva o modal para o body, fora de containers com transform */
+(function(){var ob;function sync(recs){var v=document.getElementById('view');if(!v)return;
+var m=v.querySelector('.mdt-modal'),re=!recs||recs.some(function(r){return r.target===v});
+if(re||m)document.querySelectorAll('body>.mdt-modal[data-portal]').forEach(function(x){x.remove()});
+if(m){m.setAttribute('data-portal','1');document.body.appendChild(m);ob&&ob.takeRecords()}
+document.documentElement.classList.toggle('mdt-open',!!document.querySelector('body>.mdt-modal'))}
+function go(){var v=document.getElementById('view');if(!v)return;ob=new MutationObserver(sync);ob.observe(v,{childList:true,subtree:true});sync()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})()
+</script>
 </body>
 </html>
