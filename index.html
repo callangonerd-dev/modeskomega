@@ -2039,7 +2039,6 @@ const alerts=()=>{
   DB.compras.forEach(c=>{ const d=daysTo(c.deadline); if(d!=null&&d<0&&!isCompraRecebida(c)&&!/cancel/i.test(c.status)) out.push({t:`Compra atrasada: ${c.item}`,s:`Deadline ${isoToBR(c.deadline)} · ${Math.abs(d)} dias`,tone:'bad',to:'/compras'}); });
   DB.compras.forEach(c=>{ const d=daysTo(c.deadline); if(d!=null&&d>=0&&d<=7&&!isCompraRecebida(c)&&!/cancel/i.test(c.status)) out.push({t:`Prazo próximo: ${c.item}`,s:`${d===0?'Vence hoje':'Vence em '+d+' dias'}`,tone:'warn',to:'/compras'}); });
   DB.itens.forEach(i=>{ if(num(i.min)>0&&num(i.qtd)<=num(i.min)) out.push({t:`Estoque mínimo: ${i.nome}`,s:`${i.qtd} ${i.un||'UN'} em ${i.local||'—'} (mín. ${i.min})`,tone:'warn',to:'/itens'}); });
-  DB.chamados.forEach(c=>{ if(/critic/i.test(c.prioridade)&&!/resolv/i.test(c.status)) out.push({t:`Chamado crítico: ${c.titulo}`,s:`${c.setor||'—'} · ${c.status}`,tone:'bad',to:'/chamados'}); });
   DB.agenda.forEach(a=>{ if(a.feito)return; const d=daysTo(a.prazo); if(d!=null&&d<0) out.push({t:`Atividade atrasada: ${a.titulo}`,s:`${isoToBR(a.prazo)} ${a.hora||''}`,tone:'warn',to:'/agenda'}); });
   return out.slice(0,8);
 };
@@ -2422,56 +2421,35 @@ const distinct=(kind,field)=>[...new Set((DB[kind]||[]).map(r=>r[field]).filter(
    VIEWS
    ========================================================= */
 function vPainel(){
-  const abertos=DB.chamados.filter(c=>c.status!=='Resolvido').length;
-  const criticos=DB.chamados.filter(c=>/critic/i.test(c.prioridade)&&c.status!=='Resolvido').length;
-  const resolvidos=DB.chamados.filter(c=>c.status==='Resolvido').length;
   const abaixo=DB.itens.filter(i=>num(i.min)>0&&num(i.qtd)<=num(i.min)).length;
   const comprasAbertas=DB.compras.filter(c=>!isCompraRecebida(c)&&!/cancel/i.test(c.status)).length;
   const al=alerts();
-  const today=new Date();
-  const dt=today.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   const feed=DB.log.slice(0,5);
-  const rate=DB.chamados.length?Math.round(resolvidos/DB.chamados.length*100):100;
-  const series=CH_STATUS.map(s=>DB.chamados.filter(c=>c.status===s).length);
-  const max=Math.max(1,...series);
-  const pts=series.map((n,i)=>`${i*100},${38-n/max*30}`).join(' ');
-  const area=`M0,42 L${pts.split(' ').join(' L')} L300,42 Z`;
+  const ativos=DB.equipamentos.length+DB.impressoras.length;
+  const pend=DB.agenda.filter(a=>!a.feito).length;
   const upcoming=DB.agenda.filter(a=>!a.feito).slice().sort((a,b)=>String(a.prazo).localeCompare(String(b.prazo))).slice(0,4);
   const stage=`
   <div class="stage reveal">
-    <canvas data-core aria-label="Núcleo operacional 3D interativo"></canvas>
+    <canvas data-core aria-label="Núcleo SIRIUS 3D interativo"></canvas>
     <div class="orbital-ring ring-a"></div><div class="orbital-ring ring-b"></div><div class="orbital-ring ring-c"></div>
     <div class="title">
-      <p class="stage-kicker">NEXUS CORE / 01</p>
+      <p class="stage-kicker">SIRIUS · NÚCLEO INTELIGENTE</p>
       <h2>Inteligência que<em>movimenta tudo.</em></h2>
       <p>Um organismo digital conectando pessoas, ativos e decisões em tempo real.</p>
     </div>
-    <div class="stage-readout readout-a"><p>Network pulse</p><b>${DB.equipamentos.length+DB.impressoras.length} nós conectados</b><span>↗ telemetria ativa</span></div>
-    <div class="stage-readout readout-b"><p>Core health</p><b>Operação estável</b><span>${rate}% de resolução</span></div>
+    <div class="stage-readout readout-a"><p>Network pulse</p><b>${ativos} nós conectados</b><span>↗ telemetria ativa</span></div>
+    <div class="stage-readout readout-b"><p>Core health</p><b>Operação estável</b><span>${al.length} ${plural(al.length,'alerta','alertas')}</span></div>
     <div class="stage-axis">REALTIME DATA STREAM</div>
     <div class="hud">
       <div class="hud-top"><span class="pill live"><i></i> organismo ativo</span><span class="pill">${esc(DB.unidade.nome)}</span></div>
       <div class="hud-bot">
-        <div class="chipstat"><p>Em atendimento</p><b>${abertos}</b></div>
-        <div class="chipstat"><p>Críticos</p><b style="color:#ff9b9f">${criticos}</b></div>
+        <div class="chipstat"><p>Ativos</p><b>${ativos}</b></div>
         <div class="chipstat"><p>Compras</p><b>${comprasAbertas}</b></div>
+        <div class="chipstat"><p>Agenda</p><b>${pend}</b></div>
         <div class="chipstat"><p>Alertas</p><b style="color:#efc177">${al.length}</b></div>
       </div>
     </div>
   </div>`;
-  const pulse=card('Pulso da operação','eficiência do núcleo',`
-    <div class="pulse-layout">
-      <div class="pulse-dial" style="--value:${rate*3.6}deg"><div><b>${rate}%</b><span>resolução</span></div></div>
-      <div class="pulse-list">
-        <div><span><i style="background:#ff6846"></i>Em aberto</span><b>${abertos}</b></div>
-        <div><span><i style="background:#efc177"></i>Em andamento</span><b>${DB.chamados.filter(c=>c.status==='Em andamento').length}</b></div>
-        <div><span><i style="background:#85d8ae"></i>Resolvidos</span><b>${resolvidos}</b></div>
-      </div>
-    </div>
-    <svg class="microchart" viewBox="0 0 300 42" preserveAspectRatio="none" aria-label="Distribuição dos chamados">
-      <defs><linearGradient id="pulseGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
-      <line x1="0" y1="41" x2="300" y2="41"/><path class="fill" d="${area}"/><path class="line" d="M${pts.split(' ').join(' L')}"/>
-    </svg>`,'pulse-card');
   const sync=card('Sincronização','backups MODESK',`
     <div class="dz" data-act="pick" role="button" tabindex="0">
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
@@ -2479,25 +2457,18 @@ function vPainel(){
       <div class="formats"><i>unificado</i><i>itens</i><i>mapa</i><i>compras</i></div>
     </div>`,'sync-card');
   const activity=card('Atividade','últimos movimentos',`<div class="feed">${feed.length?feed.map(f=>`<div class="it"><i></i><div>${esc(f.t)}<time>${rel(f.at)}</time></div></div>`).join(''):'<p class="dim" style="font-size:11px">Nenhum movimento registrado.</p>'}</div>`,'activity-card');
-  const right=`<div class="hero-side">${pulse}${sync}${activity}</div>`;
   const alCard=card('Central de atenção',al.length?`${al.length} ${plural(al.length,'ponto','pontos')} para agir`:'tudo sob controle',`
     ${al.length?`<div class="rows">${al.slice(0,4).map(a=>`<button class="row" data-go="${a.to}" style="text-align:left;width:100%">
       <span class="av" style="background:${a.tone==='bad'?'rgba(220,38,38,.12)':'rgba(245,158,11,.12)'};color:${a.tone==='bad'?'#ff9b9f':'#efc177'};border-color:${a.tone==='bad'?'rgba(220,38,38,.25)':'rgba(245,158,11,.25)'}">!</span>
       <span class="tx"><b>${esc(a.t)}</b><span>${esc(a.s)}</span></span>${badge(a.tone==='bad'?'crítico':'atenção',a.tone)}
     </button>`).join('')}</div>`:empty('Nada vencido ou crítico','Compromissos e estoques estão dentro do esperado.')}`);
-  const miniBars=CH_STATUS.map(s=>{
-    const n=DB.chamados.filter(c=>c.status===s).length, total=Math.max(1,DB.chamados.length);
-    return `<div class="legend"><span><i style="background:${s==='Resolvido'?'#85d8ae':s==='Aberto'?'var(--accent)':'#efc177'}"></i>${esc(s)}</span><b>${n}</b></div><div class="bar" style="margin-bottom:10px"><i style="width:${Math.round(n/total*100)}%"></i></div>`;
-  }).join('');
-  const flow=card('Fluxo de chamados','distribuição em tempo real',miniBars+`<div class="note" style="margin-top:16px">${abertos} atendimentos ativos · ${resolvidos} finalizados nesta base.</div>`);
   const agenda=card('Próximos movimentos','agenda operacional',upcoming.length?`<div class="rows">${upcoming.map(a=>`<button class="row" data-act="edit" data-kind="agenda" data-id="${a.id}" style="text-align:left;width:100%">
     <span class="av">${esc(String(a.hora||'--').slice(0,5))}</span><span class="tx"><b>${esc(a.titulo)}</b><span class="agenda-time">${isoToBR(a.prazo)} · ${esc(a.tipo||'Tarefa')}</span></span>
   </button>`).join('')}</div>`:empty('Agenda livre','Crie uma atividade para começar.'));
-  return pageHead('COMMAND CENTER / LIVE','Sua operação, <em>em órbita.</em>','Uma visão conectada de chamados, ativos e infraestrutura — precisa, viva e pronta para agir.',
-    `<button class="btn" data-go="/relatorios">${I['/relatorios']} Relatórios</button><button class="btn primary" data-go="/diagnostico">Diagnóstico do PC</button>`)
-    +`<div class="grid g4" style="margin-bottom:16px">${stat('Chamados ativos',abertos,criticos+' com prioridade crítica',criticos?'bad':'ok')}${stat('Ativos mapeados',DB.equipamentos.length+DB.impressoras.length,DB.equipamentos.length+' máquinas · '+DB.impressoras.length+' impressoras','')}${stat('Compras em curso',comprasAbertas,'pedidos conectados','')}${stat('Estoque saudável',Math.max(0,DB.itens.length-abaixo),abaixo+' exigem reposição',abaixo?'warn':'ok')}</div>`
-    +`<div class="hero">${stage}${right}</div>`
-    +`<div class="grid g3 dashboard-lower">${alCard}${flow}${agenda}</div>`;
+  return stage
+    +`<div class="grid g4" style="margin:18px 0 16px">${stat('Ativos mapeados',ativos,DB.equipamentos.length+' máquinas · '+DB.impressoras.length+' impressoras','')}${stat('Compras em curso',comprasAbertas,'pedidos conectados','')}${stat('Estoque saudável',Math.max(0,DB.itens.length-abaixo),abaixo+' exigem reposição',abaixo?'warn':'ok')}${stat('Agenda pendente',pend,'atividades em aberto','')}</div>`
+    +`<div class="grid g3 dashboard-lower">${alCard}${agenda}${activity}</div>`
+    +`<div style="margin-top:16px">${sync}</div>`;
 }
 
 function vChamados(){
@@ -2886,7 +2857,7 @@ function vDiag(){
   +`<div class="dg">
   <section class="dg-net">
     <div class="dg-console-top"><span class="dg-kicker">ANÁLISE DE REDE</span><span class="dg-live"><i></i><span id="dgOnline">Conexão do navegador</span></span></div>
-    <div class="dg-instrument"><div class="dg-instrument-title">VELOCIDADE INSTANTÂNEA</div><div class="dg-gauge"><div id="dg3d" aria-hidden="true"></div><svg viewBox="0 0 420 360"><defs><linearGradient id="dgGrad" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2,#b56cff)"/></linearGradient><linearGradient id="dgArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    <div class="dg-instrument"><div class="dg-instrument-title">VELOCIDADE INSTANTÂNEA</div><div class="dg-gauge"><div id="dg3d" aria-hidden="true"></div><svg viewBox="0 0 420 360"><defs><linearGradient id="dgBlueGrad" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2,var(--accent))"/></linearGradient><linearGradient id="dgGrad" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2,#b56cff)"/></linearGradient><linearGradient id="dgArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
       <path class="trk" d="${arc}"/><path class="val" id="dgArc" d="${arc}" pathLength="1000" stroke-dasharray="0 1000"/>${ticks}
       <g class="dg-needle" id="dgNeedle" style="transform:rotate(-225deg)"><line x1="210" y1="210" x2="330" y2="210" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="210" cy="210" r="8" fill="var(--accent)"/></g></svg>
       <div class="dg-read"><span class="dg-read-label" id="dgMode">VELOCIDADE DA REDE</span><b id="dgVal">0.0</b><span id="dgUnit">Mbps</span></div></div><div class="dg-scale-note">0 — 10.000 Mbps</div></div>
@@ -3320,7 +3291,7 @@ function openAnydesk(code){
   try{ window.location.href='anydesk:'+c; }catch(e){}
 }
 const counts={
-  '/chamados':()=>DB.chamados.filter(c=>c.status!=='Resolvido').length,
+  
   '/compras':()=>DB.compras.filter(c=>!isCompraRecebida(c)&&!/cancel/i.test(c.status)).length,
   '/itens':()=>DB.itens.filter(i=>num(i.min)>0&&num(i.qtd)<=num(i.min)).length,
   '/agenda':()=>DB.agenda.filter(a=>!a.feito).length,
@@ -3773,7 +3744,7 @@ function openSirius(){
       <div class="hello">
         <div class="orb-l" id="siriusOrb"></div>
         <h2>Olá, eu sou o SIRIUS.</h2>
-        <p>Leio chamados, compras, agenda, patrimônio e infraestrutura da unidade. Pergunte o que precisa e eu digo onde olhar.</p>
+        <p>Leio compras, agenda, patrimônio e infraestrutura da unidade. Pergunte o que precisa e eu digo onde olhar.</p>
       </div>
       <div class="sugg">${[['Resumo do dia','Visão geral da unidade','sum'],['Chamados críticos','Prioridade máxima','alert'],['Compras atrasadas','Deadlines vencidos','clock'],['Estoque abaixo do mínimo','Itens para repor','box'],['Agenda de hoje','Compromissos do dia','cal'],['Como importar backup','Passo a passo','folder']].map(([s,d,ic])=>`<button data-sugg="${esc(s)}"><span class="s-ic"><svg viewBox="0 0 24 24">${K_IC[ic]}</svg></span><span class="s-tx">${esc(s)}<small>${esc(d)}</small></span></button>`).join('')}</div>
       <div id="thread" style="display:flex;flex-direction:column;gap:12px;margin-top:16px"></div>`;
@@ -3800,7 +3771,6 @@ let PAL=[],palIdx=0;
 function palSource(){
   return [
     ...NAV.flatMap(g=>g.items.map(i=>({label:i.l,hint:g.g,to:i.to,icon:I[i.to]}))),
-    {label:'Novo chamado',hint:'ação',act:'new',kind:'chamados',icon:I['/chamados']},
     {label:'Importar backup',hint:'ação',act:'pick',icon:I['/backups']},
     {label:'Exportar backup',hint:'ação',act:'export',icon:I['/backups']},
     {label:'Abrir SIRIUS',hint:'ação',act:'sirius',icon:I['/']}
@@ -7788,7 +7758,7 @@ function greetDash(){var tt=document.querySelector('#view .stage .title');if(!tt
 var _open=openSirius;
 openSirius=function(){var first=!siriusReady;_open.apply(this,arguments);
   if(first){var g=saudacao(),h=document.querySelector('#siriusBody .hello');
-    if(h){var h2=h.querySelector('h2'),p=h.querySelector('p');if(h2)h2.textContent=g.t;if(p)p.textContent=g.sub+' Leio chamados, compras, agenda, patrimônio e infraestrutura.';
+    if(h){var h2=h.querySelector('h2'),p=h.querySelector('p');if(h2)h2.textContent=g.t;if(p)p.textContent=g.sub+' Leio compras, agenda, patrimônio e infraestrutura.';
       if(g.tag)h2.insertAdjacentHTML('afterend','<span class="nx-tag">'+esc(g.tag)+'</span>');}
     try{var vc=window.nxVozCfg&&nxVozCfg();if(vc&&vc.auto&&vc.key)nxFalar(g.t+' '+g.sub);}catch(e){}}
   window.nxSom.abrir();ST.burst=1;};
@@ -7895,7 +7865,7 @@ if(typeof _open==='function'){
       if(g&&h){
         var h2=h.querySelector('h2'), p=h.querySelector('p');
         if(h2)h2.textContent=g.t;
-        if(p)p.textContent=g.sub+' Leio chamados, compras, agenda, patrimônio e infraestrutura.';
+        if(p)p.textContent=g.sub+' Leio compras, agenda, patrimônio e infraestrutura.';
         var tag=h.querySelector('.nx-tag');
         if(g.tag){if(tag)tag.textContent=g.tag;else if(h2)h2.insertAdjacentHTML('afterend','<span class="nx-tag">'+esc52(g.tag)+'</span>');}
         else if(tag)tag.remove();
@@ -10336,5 +10306,82 @@ window.addEventListener('hashchange',()=>{if(pathNow()!=='/diagnostico'){NXNET.c
 setTimeout(()=>{if(pathNow()==='/diagnostico')diagMount();},0);
 
 </script>
+<style id="nx-v56-pro">/* ===== Visão geral: SIRIUS em destaque ===== */
+#view .stage.nx-sh{min-height:520px!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 24px 26px;text-align:center;
+ background:radial-gradient(60% 55% at 50% 38%,rgba(0,140,255,.22),transparent 70%),radial-gradient(120% 90% at 50% 0%,#0b1626,#05080e 70%)!important;border-color:rgba(80,160,255,.22)!important}
+#view .nx-sh-orb{position:absolute;left:50%;top:40%;width:300px;height:300px;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+#view .nx-sh-orb::after{content:"";position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(40,150,255,.28),transparent 62%);z-index:-1;animation:nxShPulse 4s ease-in-out infinite}
+#view .nx-sh-orb canvas{inset:-45%!important;width:190%!important;height:190%!important}
+@keyframes nxShPulse{50%{transform:scale(1.12);opacity:.6}}
+#view .stage.nx-sh .title{position:relative!important;left:auto!important;top:auto!important;right:auto!important;width:auto!important;max-width:620px;z-index:5;margin-top:300px}
+#view .stage.nx-sh .title h2{font-size:clamp(2rem,4vw,3rem)}
+#view .stage.nx-sh .title h2 em{display:block}
+.nx-sh-acts{position:relative;z-index:6;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.nx-sh-hud{position:relative;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px;width:min(640px,100%)}
+.nx-sh-hud>div{border:1px solid rgba(80,160,255,.18);background:rgba(10,20,36,.55);backdrop-filter:blur(8px);border-radius:14px;padding:10px 12px}
+.nx-sh-hud p{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8aa4c4}.nx-sh-hud b{font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
+@media(max-width:640px){#view .nx-sh-orb{width:220px;height:220px;top:30%}#view .stage.nx-sh .title{margin-top:230px}.nx-sh-hud{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== Diagnóstico: tema azul profissional ===== */
+.dg{--dgB:var(--accent);--dgC:var(--accent-2,var(--accent));--dgLine:rgb(var(--accent-rgb)/.2);gap:16px!important}
+.dg .dg-net,.dg .dg-connection,.dg .card{position:relative;border:1px solid var(--dgLine)!important;border-radius:18px!important;
+ background:linear-gradient(160deg,color-mix(in oklab,rgb(var(--accent-rgb)) 14%,#0b0d12),#08090c)!important;box-shadow:inset 0 1px 0 rgb(var(--accent-rgb)/.08),0 24px 60px -34px rgb(var(--accent-rgb)/.55)!important;overflow:hidden;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.dg .dg-net{padding:22px}
+.dg .card:hover,.dg .dg-connection>div:hover{transform:translateY(-2px);border-color:rgb(var(--accent-rgb)/.45)!important;box-shadow:inset 0 1px 0 rgb(var(--accent-rgb)/.12),0 30px 70px -30px rgb(var(--accent-rgb)/.7)!important}
+.dg .dg-net::before,.dg .card::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--dgC),transparent);opacity:.7}
+.dg .dg-net::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgb(var(--accent-rgb)/.05) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,rgb(var(--accent-rgb)/.05) 1px,transparent 1px) 0 0/28px 100%;mask-image:radial-gradient(80% 80% at 30% 40%,#000,transparent)}
+.dg .dg-net>*{position:relative;z-index:1}
+.dg .dg-connection{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px!important;padding:12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.dg .dg-connection>div{border:1px solid var(--dgLine);border-radius:14px;padding:12px 14px;background:linear-gradient(160deg,color-mix(in oklab,rgb(var(--accent-rgb)) 10%,#0b0d12),#08090c);transition:.25s}
+.dg .dg-connection span{color:color-mix(in oklab,rgb(var(--accent-rgb)) 70%,#fff)!important;font-size:10px;letter-spacing:.14em}.dg .dg-connection b{color:#fff}
+.dg .dg-res b{color:#fff;text-shadow:0 0 18px rgb(var(--accent-rgb)/.55)}
+.dg .dg-res p span{color:var(--dgC)}
+.dg .dg-gauge .val{stroke:url(#dgBlueGrad)!important;filter:drop-shadow(0 0 10px rgb(var(--accent-rgb)/.7))}
+.dg .dg-needle circle{fill:var(--dgC)!important}
+.dg .dg-read b{color:#fff;text-shadow:0 0 24px rgb(var(--accent-rgb)/.8)}
+.dg .dg-bar{background:rgb(var(--accent-rgb)/.12)!important;border-radius:99px;overflow:hidden}
+.dg .dg-bar i{background:linear-gradient(90deg,var(--dgB),var(--dgC))!important;box-shadow:0 0 12px rgb(var(--accent-rgb)/.6)}
+.dg .ring .fg{stroke:var(--dgC)!important;filter:drop-shadow(0 0 6px rgb(var(--accent-rgb)/.7))}
+.dg .ring .bg{stroke:rgb(var(--accent-rgb)/.15)!important}
+.dg .dg-spark .l{stroke:var(--dgC)!important}.dg .dg-spark .a{fill:rgb(var(--accent-rgb)/.14)!important}
+.dg .btn.primary,.dg-run.btn{background:linear-gradient(135deg,var(--dgB),var(--dgC))!important;color:#0a0a0a!important;border-color:transparent!important;box-shadow:0 10px 30px -10px rgb(var(--accent-rgb)/.8)}
+.dg .dg-live i{background:var(--dgC)!important;box-shadow:0 0 10px var(--dgC)}
+.dg .dg-kicker,.dg .dg-overline,.dg .dg-instrument-title{color:color-mix(in oklab,rgb(var(--accent-rgb)) 70%,#fff)!important}
+.dg .dg-hist th{color:color-mix(in oklab,rgb(var(--accent-rgb)) 70%,#fff)}.dg .dg-hist tr:hover td{background:rgb(var(--accent-rgb)/.06)}
+.dg .dg-steps li::marker{color:var(--dgC)}
+.dg section{animation:nxDgIn .5s ease both}.dg section:nth-child(2){animation-delay:.08s}.dg section:nth-child(3){animation-delay:.16s}
+@keyframes nxDgIn{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.dg section,#view .nx-sh-orb::after{animation:none}}
+#view .stage.nx-sh .title>*{position:static!important;max-width:none!important;width:auto!important;margin-left:auto!important;margin-right:auto!important;text-align:center!important;justify-content:center}
+#view .stage.nx-sh .title .nx-greet{display:block;margin-bottom:8px}
+#view .stage.nx-sh .title .stage-kicker{display:block;white-space:nowrap}
+#view .stage.nx-sh .title>p:not(.nx-greet):not(.stage-kicker){max-width:46ch!important}
+#view .stage.nx-sh .nx-greet-sub{display:block;margin-top:8px;color:#9fb6d4}
+.dg-run.btn{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)))!important;color:#0a0a0a!important;opacity:1!important;font-weight:600}
+#view .stage.nx-sh{min-height:600px!important}
+#view .nx-sh-orb{top:200px!important;width:280px;height:280px}
+#view .stage.nx-sh .title{margin-top:360px!important}
+@media(max-width:640px){#view .nx-sh-orb{top:150px!important}#view .stage.nx-sh .title{margin-top:270px!important}}
+</style>
+<style id="nx-v5571">
+/* Visão geral: orb do Sirius maior */
+#view .stage.nx-sh{min-height:720px!important}
+#view .nx-sh-orb{top:250px!important;width:420px!important;height:420px!important}
+#view .nx-sh-orb::after{inset:-22%!important}
+#view .stage.nx-sh .title{margin-top:480px!important}
+@media(max-width:640px){#view .stage.nx-sh{min-height:620px!important}#view .nx-sh-orb{top:180px!important;width:300px!important;height:300px!important}#view .stage.nx-sh .title{margin-top:340px!important}}
+/* Diagnóstico: mesmo visual dos cards do restante do site */
+.dg{gap:14px!important}
+.dg .dg-net,.dg .card,.dg .dg-connection>div{border:1px solid var(--line)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,rgba(25,27,32,.8),rgba(15,17,20,.76))!important;box-shadow:none!important;backdrop-filter:blur(18px)}
+.dg .dg-connection>div{border-radius:14px!important}
+.dg .dg-net::after{display:none!important}
+.dg .dg-net::before,.dg .card::before{opacity:.35!important}
+.dg .card:hover,.dg .dg-connection>div:hover{transform:none!important;border-color:rgb(var(--accent-rgb)/.3)!important;box-shadow:none!important}
+.dg .dg-res b,.dg .dg-read b{text-shadow:none!important}
+.dg .dg-gauge .val,.dg .dg-bar i,.dg .ring .fg{filter:none!important;box-shadow:none!important}
+.dg .dg-connection span,.dg .dg-kicker,.dg .dg-overline,.dg .dg-instrument-title,.dg .dg-hist th{color:var(--muted,#8b93a1)!important}
+.dg .btn.primary,.dg-run.btn{box-shadow:none!important}
+</style>
 </body>
 </html>
